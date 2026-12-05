@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
-<title>Around the Corner V92 | Good help is closer than you think.</title>
+<title>Around the Corner V93 | Good help is closer than you think.</title>
 <meta name="referrer" content="no-referrer"/>
 <script>
 (()=>{const params=new URLSearchParams(location.hash.slice(1));if(params.get('type')==='recovery'){document.documentElement.style.visibility='hidden';location.replace(new URL('./recovery.html',location.href).href+location.hash);}})();
@@ -846,7 +846,7 @@ async function loadPayments(){
         const response=error.context;
         const code=Number(response?.status)||0;
         let reason='';try{if(typeof response?.clone==='function'){const body=await response.clone().json();reason=typeof body?.error==='string'?body.error:'';}}catch(e){}
-        const allowed=new Set(['Stripe sandbox is disabled','Sign in first','Invalid quote','Expected sandbox account could not be verified','An eligible completed booking with a sandbox provider is required','Test payment failed; administrator review required','Sandbox provider readiness could not be verified','Sandbox provider must finish Stripe onboarding','This sandbox checkout attempt has expired','Stripe sandbox checkout is temporarily unavailable','Expected sandbox checkout session','Checkout session could not be saved','Sandbox checkout is closed','Sandbox request could not be processed']);
+        const allowed=new Set(['Stripe sandbox is disabled','Stripe sandbox API key is missing or invalid','Stripe sandbox webhook signing secret is missing or invalid','Supabase server configuration is missing','Sign in first','Invalid quote','Expected sandbox account could not be verified','An eligible completed booking with a sandbox provider is required','Test payment failed; administrator review required','Sandbox provider readiness could not be verified','Sandbox provider must finish Stripe onboarding','This sandbox checkout attempt has expired','Stripe sandbox checkout is temporarily unavailable','Expected sandbox checkout session','Checkout session could not be saved','Sandbox checkout is closed','Sandbox request could not be processed']);
         if(epoch!==paymentEpoch||(await user()).id!==actor.id||epoch!==paymentEpoch)return;
         throw Error('Stripe test checkout: '+(allowed.has(reason)?reason:code===401?'Session authentication failed. Sign in again.':code===0?'Network or connection error.': 'Server request failed.')+(code?' (HTTP '+code+')':''));
        }
