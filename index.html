@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
-<title>Around the Corner V93 | Good help is closer than you think.</title>
+<title>Around the Corner V94 | Good help is closer than you think.</title>
 <meta name="referrer" content="no-referrer"/>
 <script>
 (()=>{const params=new URLSearchParams(location.hash.slice(1));if(params.get('type')==='recovery'){document.documentElement.style.visibility='hidden';location.replace(new URL('./recovery.html',location.href).href+location.hash);}})();
@@ -781,7 +781,7 @@ function receiptText(p,title,actor){
  return lines.join('\n');
 }
 function stripeTestCheckoutUrl(value){
- return typeof value==='string'&&/^https:\/\/checkout\.stripe\.com\/c\/pay\/cs_test_[A-Za-z0-9]+(?:[?#][^\s\\]*)?$/.test(value)?value:null;
+ return typeof value==='string'&&/^https:\/\/checkout\.stripe\.com\/(?:c|g)\/pay\/cs_test_[A-Za-z0-9]+(?:[?#][^\s\\]*)?$/.test(value)?value:null;
 }
 async function loadPayments(){
  const epoch=++paymentEpoch,status=el('atcPaymentStatus'),due=el('atcPaymentDue'),records=el('atcPaymentRecords');
