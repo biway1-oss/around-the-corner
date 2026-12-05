@@ -1,5 +1,5 @@
 # V99–V102 launch gates and test runbook
-2026-12-05 • Engineering preparation only. V98 frontend is the deployed candidate. No live payment or launch approval.
+2026-12-05 • Engineering preparation only. V102 frontend is the committed candidate. See LAUNCH_READINESS.md for later evidence superseding historical status. No live payment or launch approval.
 
 ## V99 — Security and privacy
 - Passed: 33/33 public base tables have row-level security enabled, according to current database catalog. Current security advisor shows one outstanding warning: leaked-password protection disabled.
@@ -46,7 +46,7 @@ Official references for review:
   - Stripe direct charges: https://docs.stripe.com/connect/direct-charges
 
 ## V102 — Go/no-go operational runbook
-Current decision: NO-GO for real money or public pilot. Continue private sandbox testing. Owner must explicitly approve any activation.
+Current V102 decision: NO-GO for real money or public pilot. Verified sandbox full refund and $200 partial refund with $4 fee adjustment are complete; queue and administrator authorization tested in code and database; generalized execution, payout and browser tests remain. Continue private sandbox testing. Owner must explicitly approve any activation.
 1. Require completed acceptance matrix, independent RLS/access checks, reviewed policies, tax and licensing/insurance decisions.
 2. Complete sandbox onboarding, successful/failed/refunded payments, duplicate events, refunds/disputes and payout verification; confirm direct charges and application fee with real-mode eligibility before enabling live mode. Keep separate keys, webhook secrets, tables or environment and clear mode labels.
 3. Verify admin access, support queues, expiry/reminder jobs, monitoring and incident handling. Record escalation owner; establish response targets; test restore and rollback.
