@@ -1,5 +1,5 @@
 # Around the Corner — launch readiness
-Updated 2026-12-05, V95. This is a testing checklist, not a launch approval.
+Updated 2026-12-05, V98. This is a testing checklist, not a launch approval.
 
 ## Verified so far
 - [x] Inline JavaScript syntax checks for V89 (26 sections).
@@ -53,6 +53,15 @@ Record version, test date, expected and actual result. Static checks, catalog in
 
 ## V95 direct-charge successful test
 - [x] Hosted direct-charge sandbox checkout completed for CAD $350; Supabase recorded paid timestamp and payment intent via connected-account reconciliation.
-- [x] Stripe platform application fee verified at CAD $5.00, with balance transaction fee $0 and net $5.00. Connected account is configured as processing fee payer; exact provider processing fees not independently retrieved.
+- [x] Stripe platform application fee verified at CAD $5.00, with balance transaction fee $0 and net $5.00. Stripe expanded charge balance transaction subsequently confirmed provider paid CAD $13.25 processing fee and $5 application fee, net CAD $331.75; platform application-fee balance transaction net CAD $5.00. Sandbox balances pending, not payouts.
 - [x] Fixed removed Checkout API payment_method_types parameter using allowed_payment_method_types; recovered rejected fixture with connected-account session lookup and stable replacement idempotency key.
 - [ ] Test direct-charge refund and automated refund status reconciliation, payout readiness, failure and replay cases. Direct test payment remains unrefunded. No real payments enabled.
+
+## V96–V102 preparation
+- [x] V96: Added sandbox-only full-refund action for the single existing private direct-charge fixture, authenticated original customer only, fixed amount and account, verified Stripe charge, prior refund lookup, stable idempotency key, application-fee refund, signed-webhook reconciliation. User-triggered test pending; no refund issued yet.
+- [x] V97: Deployed administrator-only read-only diagnostics for the test provider's card payments, payouts, fee payer, outstanding requirements and connected webhook configuration. Bank payouts remain restricted and untested.
+- [x] V98: Improved private support guidance for cancellations and disputes without changing booking or refund state. End-to-end support testing remains pending.
+- [x] V99: 33/33 public tables have RLS; security advisor warning remains for leaked-password protection. Subsequent database connector errors prevented completing participant/outsider permission re-test and storage verification this session.
+- [x] V100: All 26 inline scripts parsed; eight static guards and UI checks passed. Device testing remains pending.
+- [x] V101–V102: Prepared draft policy decisions and operational acceptance matrix in [PILOT_ACCEPTANCE_RUNBOOK.md](PILOT_ACCEPTANCE_RUNBOOK.md); not approved legal terms, completed tests, or public launch authorization.
+- [ ] Confirm full direct-charge refund in Stripe and ledger; replay and partial refund behavior; provider payouts; end-to-end user and admin tests; secure backups; approved legal, tax and operational policies; explicit launch approval. No-go for live payments until cleared.
