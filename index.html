@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
-<title>Around the Corner V113 | Good help is closer than you think.</title>
+<title>Around the Corner V114 | Good help is closer than you think.</title>
 <meta name="referrer" content="no-referrer"/>
 <script>
 (()=>{const params=new URLSearchParams(location.hash.slice(1));if(params.get('type')==='recovery'){document.documentElement.style.visibility='hidden';location.replace(new URL('./recovery.html',location.href).href+location.hash);}})();
@@ -731,6 +731,14 @@ installLocationButton('Directory',['atcDirectoryArea','atcV39Trade'],result=>{
  el('atcDirectorySearch').click();
 });
 
+let pendingJobAttempt=null;
+function jobAttempt(previous,payload,newId){const fingerprint=JSON.stringify(payload);return previous?.fingerprint===fingerprint?previous:{fingerprint,id:newId()};}
+async function insertJobOnce(db,payload,id){
+ const lookup=()=>db.from('atc_jobs').select('id').eq('id',id).eq('customer_id',payload.customer_id).maybeSingle();
+ const prior=await lookup();if(prior.error)throw prior.error;if(prior.data)return {job:prior.data,recovered:true};
+ try{const result=await db.from('atc_jobs').insert({...payload,id}).select('id').single();if(result.error)throw result.error;return {job:result.data,recovered:false};}
+ catch(error){const check=await lookup();if(!check.error&&check.data)return {job:check.data,recovered:true};throw error;}
+}
 async function publish(){
   const button=el('v30PublishButton');if(button.disabled)return;
   button.disabled=true;button.textContent='Posting your job…';el('atcViewPostedJobs').hidden=true;
@@ -749,9 +757,10 @@ async function publish(){
     const images=[];for(const file of files)images.push(await prepareJobPhoto(file));
     if((await user()).id!==u.id)throw Error('Your account changed. Sign in to the original account and try again.');
     el('result').textContent='Posting your request…';
-    const {data:job,error}=await db.from('atc_jobs').insert({customer_id:u.id,title,description,category,area,currency,country_code:location.country_code,region:location.region,town:location.town,dimensions,public_preview}).select('id').single();
-    if(error)throw error;
-    savedJob=job.id;
+    const payload={customer_id:u.id,title,description,category,area,currency,country_code:location.country_code,region:location.region,town:location.town,dimensions,public_preview};
+    pendingJobAttempt=jobAttempt(pendingJobAttempt,payload,()=>crypto.randomUUID());
+    const {job}=await insertJobOnce(db,payload,pendingJobAttempt.id);
+    savedJob=job.id;pendingJobAttempt=null;
     el('result').textContent=images.length?'Job posted. Attaching your photos…':'Job posted. Loading your jobs…';
     const r=await atcUploadJobPhotos(job.id,images,u);
     atcPendingPhotoRetry=r.failures.length?{jobId:job.id,ownerId:u.id,images:r.failures.map(f=>f.image)}:null;
