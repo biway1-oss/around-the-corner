@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
-<title>Around the Corner V56 | Good help is closer than you think.</title>
+<title>Around the Corner V57 | Good help is closer than you think.</title>
 <style>
 :root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#18322d;background:#f6faf7}*{box-sizing:border-box}body{margin:0}header{background:white;border-bottom:1px solid #e0e9e4;padding:18px max(20px,calc((100vw - 1100px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.logo{font-weight:850;font-size:23px;color:#193d32}nav a{color:#275647;text-decoration:none;margin-left:15px;font-weight:600}.hero{background:linear-gradient(130deg,#193d32,#294e40);color:white;padding:75px 20px;text-align:center}.hero h1{font-size:clamp(34px,6vw,56px);margin:0 0 14px}.hero p{font-size:19px;max-width:620px;margin:0 auto 24px}.btn{border:0;border-radius:9px;padding:13px 19px;background:#f3b948;color:#18322d;font-weight:800;cursor:pointer;display:inline-block;text-decoration:none}.btn.secondary{background:#e3f2e9}.container{max-width:1100px;margin:auto;padding:42px 20px}h2{font-size:29px;margin:0 0 10px}.muted{color:#597168}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px;margin-top:24px}.tile,.panel{background:white;border:1px solid #dce9e2;border-radius:15px;padding:22px;box-shadow:0 3px 12px #153d2810}.tile{font-size:18px;font-weight:700}.tile span{display:block;font-size:30px;margin-bottom:10px}.panel{max-width:720px;margin:25px auto}label{display:block;font-weight:700;margin:16px 0 6px}input,select,textarea{width:100%;border:1px solid #bbd0c5;border-radius:8px;padding:12px;font:inherit}textarea{min-height:100px}footer{background:#193d32;color:white;text-align:center;padding:30px 15px;margin-top:30px}.notice{background:#fff6d9;border:1px solid #f0d18a;padding:13px;border-radius:9px;margin-top:18px}#result{margin-top:15px;font-weight:700}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #d79a17;outline-offset:2px}
 /* Stronger Around the Corner masthead */
@@ -202,7 +202,7 @@ button.btn,a.btn{min-height:44px}input,select,textarea{font-size:16px}
 <div class="panel" style="max-width:100%;margin:0">
 <p class="eyebrow" style="color:#16815f!important">Your account</p>
 <h2 id="dashboardTitle">My Dashboard</h2><p class="muted" id="dashboardWelcome"></p>
-<details id="atcAdminDashboard" hidden style="margin:16px 0;padding:16px;border:1px solid #c5dbce;border-radius:14px"><summary style="font-weight:700;cursor:pointer;color:#193D32">Administrator Dashboard</summary><h3>Marketplace overview</h3><p class="muted">Private management tools. Payments shown here are test records only.</p><button type="button" class="btn secondary" id="atcAdminRefresh">Refresh overview</button><p role="status" id="atcAdminStatus" aria-live="polite"></p><div class="v19-stats" id="atcAdminStats"></div><h3>Pending provider verifications</h3><div id="atcAdminQueue"></div></details>
+<details id="atcAdminDashboard" hidden style="margin:16px 0;padding:16px;border:1px solid #c5dbce;border-radius:14px"><summary style="font-weight:700;cursor:pointer;color:#193D32">Administrator Dashboard</summary><h3>Marketplace overview</h3><p class="muted">Private management tools. Payments shown here are test records only.</p><button type="button" class="btn secondary" id="atcAdminRefresh">Refresh overview</button><p role="status" id="atcAdminStatus" aria-live="polite"></p><h3>Needs Your Attention</h3><p class="muted">Automatic checks highlight items that may need a human decision or investigation.</p><div id="atcAdminAttention"></div><h3>Automation health</h3><div id="atcAdminAutomation"></div><h3>Activity in the last 24 hours</h3><div class="v19-stats" id="atcAdminActivity"></div><h3>Marketplace totals</h3><div class="v19-stats" id="atcAdminStats"></div><h3>Pending provider verifications</h3><div id="atcAdminQueue"></div></details>
 <label for="dashboardRole" style="display:block;margin:16px 0 8px;font-weight:700">I am using Around the Corner as a</label>
 <select id="dashboardRole" style="width:100%;max-width:380px;padding:12px;border:1px solid #bccfc4;border-radius:10px"><option value="customer">Customer</option><option value="provider">Local Service Provider</option></select>
 <p class="muted" style="margin:12px 0">Switch between views anytime. Your choice is saved on this device for your signed-in account.</p>
@@ -788,18 +788,31 @@ el('atcPublicPortfolioUpload').onclick=async()=>{
 
 
 let adminEpoch=0,adminActor=null;
-function clearAdmin(){++adminEpoch;adminActor=null;const panel=el('atcAdminDashboard');panel.hidden=true;panel.open=false;el('atcAdminStats').replaceChildren();el('atcAdminQueue').replaceChildren();el('atcAdminStatus').textContent='';}
+function clearAdmin(){++adminEpoch;adminActor=null;const panel=el('atcAdminDashboard');panel.hidden=true;panel.open=false;el('atcAdminStats').replaceChildren();el('atcAdminQueue').replaceChildren();for(const id of ['atcAdminAttention','atcAdminAutomation','atcAdminActivity'])el(id).replaceChildren();el('atcAdminStatus').textContent='';}
 async function checkAdmin(){
  clearAdmin();const epoch=adminEpoch;
  try{const u=await user();const {data,error}=await db.rpc('atc_is_marketplace_admin');if(epoch!==adminEpoch||error||data!==true)return;adminActor=u.id;el('atcAdminDashboard').hidden=false;}catch(e){/* Fail closed. */}
 }
 async function refreshAdmin(){
  const epoch=++adminEpoch,actor=adminActor,status=el('atcAdminStatus'),stats=el('atcAdminStats'),queue=el('atcAdminQueue');
- stats.replaceChildren();queue.replaceChildren();status.textContent='Loading marketplace overview…';
+ stats.replaceChildren();queue.replaceChildren();for(const id of ['atcAdminAttention','atcAdminAutomation','atcAdminActivity'])el(id).replaceChildren();status.textContent='Loading marketplace overview…';
  try{
   const u=await user();if(!actor||u.id!==actor)throw Error('Administrator session changed.');
   const {data,error}=await db.rpc('atc_admin_snapshot');if(epoch!==adminEpoch)return;if(error)throw error;
-  const jobs=data.jobs||{};const values=[['Total jobs',Object.values(jobs).reduce((a,n)=>a+Number(n||0),0)],['Open jobs',jobs.open||0],['Booked jobs',jobs.booked||0],['Completed jobs',jobs.completed||0],['Cancelled jobs',jobs.cancelled||0],['Expired jobs',jobs.expired||0],['Referrals',data.referrals||0],['Test payments',data.test_payments||0],['Pending requests shown',(data.verification_queue||[]).length]];
+  const attention=el('atcAdminAttention'),automation=el('atcAdminAutomation'),activity=el('atcAdminActivity'),a=data.attention||{},metrics=data.activity_24h||{};
+  const alerts=[['Pending credential approvals',a.pending_verifications],['Credential requests waiting over 48 hours',a.verification_waiting_48h],['Jobs still open past their expiry grace period',a.overdue_open_jobs],['Open jobs over 7 days without a quote',a.unanswered_jobs_7d]];
+  if(!data.attention)attention.append(item('p','Attention checks unavailable.'));
+  else {for(const [label,n] of alerts){if(Number(n)>0)attention.append(item('p',label+': '+n));}if(!attention.children.length)attention.append(item('p','No issues flagged by these checks.'));}
+  const tasks=data.automation_health||[];
+  for(const [name,label,minutes] of [['atc-expire-open-jobs','Automatic job expiry',45],['atc-v15-job-reminders','Job reminders',150]]){
+   const task=tasks.find(x=>x.name===name);
+   let detail='Not configured';
+   if(task){const age=task.last_run?(Date.now()-new Date(task.last_run).getTime())/60000:Infinity;detail=!task.active?'Disabled':!task.last_run?'First execution not recorded':age>minutes?'Last execution overdue':task.last_status==='succeeded'?'Last execution succeeded':task.last_status==='running'?'Running':'Last execution: '+(task.last_status||'unknown');if(task.last_run)detail+=' · '+new Date(task.last_run).toLocaleString();}
+   const p=item('p',label+' — '+detail);automation.append(p);
+   if(!task||!task.active||!task.last_run||((Date.now()-new Date(task.last_run).getTime())/60000)>minutes||!['succeeded','running'].includes(task.last_status))attention.append(item('p','Check '+label.toLowerCase()+'.'));
+  }
+  for(const [label,n] of [['New accounts',metrics.new_accounts],['New jobs',metrics.new_jobs],['New conversation quotes',metrics.new_quotes]]){const tile=document.createElement('div');tile.className='v19-stat';tile.append(item('strong',n==null?'—':String(n)),item('span',label));activity.append(tile);}
+  const jobs=data.jobs||{};const values=[['Total jobs',Object.values(jobs).reduce((a,n)=>a+Number(n||0),0)],['Open jobs',jobs.open||0],['Booked jobs',jobs.booked||0],['Completed jobs',jobs.completed||0],['Cancelled jobs',jobs.cancelled||0],['Expired jobs',jobs.expired||0],['Published businesses',metrics.new_public_listings_total??0],['Referrals',data.referrals||0],['Test payments',data.test_payments||0],['Pending requests shown',(data.verification_queue||[]).length]];
   for(const [label,value] of values){const tile=document.createElement('div');tile.className='v19-stat';tile.append(item('strong',String(value)),item('span',label));stats.append(tile);}
   for(const v of data.verification_queue||[]){
    const card=document.createElement('article');card.className='tile';card.append(item('h4',v.business_name),item('p','Service: '+v.service),item('p','Credential reference: '+v.credential_reference),item('p','Submitted: '+new Date(v.submitted_at).toLocaleString()));
