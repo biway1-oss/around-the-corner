@@ -50,3 +50,9 @@ Record version, test date, expected and actual result. Static checks, catalog in
 - [x] Frontend displays both sandbox records with refund totals and charge mode; 26 inline scripts passed syntax validation.
 - [ ] Save separate connected-account webhook signing secret in Supabase Edge Function Secrets, complete direct checkout and verify actual fee allocation, payment/refund webhook delivery and browser history. Test booking reservation expires after 23 hours if no checkout is created; reconcile before retrying an expired attempt.
 - [ ] Resolve remaining merchant-of-record, fee, refund/dispute, payout and tax obligations before launch. No live payments enabled.
+
+## V95 direct-charge successful test
+- [x] Hosted direct-charge sandbox checkout completed for CAD $350; Supabase recorded paid timestamp and payment intent via connected-account reconciliation.
+- [x] Stripe platform application fee verified at CAD $5.00, with balance transaction fee $0 and net $5.00. Connected account is configured as processing fee payer; exact provider processing fees not independently retrieved.
+- [x] Fixed removed Checkout API payment_method_types parameter using allowed_payment_method_types; recovered rejected fixture with connected-account session lookup and stable replacement idempotency key.
+- [ ] Test direct-charge refund and automated refund status reconciliation, payout readiness, failure and replay cases. Direct test payment remains unrefunded. No real payments enabled.
