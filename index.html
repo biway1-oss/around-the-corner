@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
-<title>Around the Corner V77 | Good help is closer than you think.</title>
+<title>Around the Corner V78 | Good help is closer than you think.</title>
 <meta name="referrer" content="no-referrer"/>
 <script>
 (()=>{const params=new URLSearchParams(location.hash.slice(1));if(params.get('type')==='recovery'){document.documentElement.style.visibility='hidden';location.replace(new URL('./recovery.html',location.href).href+location.hash);}})();
@@ -258,7 +258,7 @@ button.btn,a.btn{min-height:44px}input,select,textarea{font-size:16px}
 <div class="v6box"><h3>⭐ 6. Reviews &amp; ratings</h3><label>Rating<select id="v6Stars"><option value="5">★★★★★ — 5</option><option value="4">★★★★ — 4</option><option value="3">★★★ — 3</option><option value="2">★★ — 2</option><option value="1">★ — 1</option></select></label><label>Feedback<textarea id="v6Review" maxlength="300" placeholder="How did the job go?" rows="2"></textarea></label><button class="btn" id="v6AddReview" type="button">Add sample review</button><div class="v6log" id="v6Reviews">No sample reviews.</div><p class="v6small">Demo reviews are never marked verified.</p></div>
 <div class="v6box"><h3>📱 7. Mobile-ready dashboard</h3><p>Quick access to jobs, provider tools, and notifications without switching your phone to desktop mode.</p><div class="v6actions"><a class="btn" href="#post">Post a job</a><a class="btn secondary" href="#liveMarketplace">Live jobs</a><a class="btn secondary" href="#v6Lab">V6 tools</a></div><p aria-live="polite" class="v6small" id="v6Summary">Test activity appears here.</p><button class="btn secondary" id="v6Reset" type="button">Reset V6 test activity</button></div>
 </div></div></section><section class="container" id="v10Inbox"><div class="panel" style="max-width:100%"><p class="eyebrow">V10 · Interactive preview</p><h2>Dashboard · Messages</h2><p class="notice"><strong>Demo only:</strong> Messages and quotes here are simulated in this browser. Nothing is sent to another user, saved to Supabase, or charged.</p><p class="muted">Open a sample job or service ad to start a test conversation. Your sample conversations appear here.</p><div aria-live="polite" id="v10Threads"></div><button class="btn secondary" id="v10Clear" type="button">Clear demo conversations</button></div></section></details></div></section>
-<section aria-label="Account access" class="atc-auth"><div class="panel v22-account-access" id="v22AccountAccess"><p class="v22-portal-context" id="v22PortalContext">Customer Portal</p><h2 id="atcAccountHeading">Account access</h2><p class="muted" id="atcAccountHelp">Create an account or sign in to Around the Corner. Email confirmation may be required.</p><div id="atcGoogleAccess" hidden style="margin:16px 0"><button class="btn secondary" style="width:100%;padding:14px" id="atcGoogleSignIn" type="button">Continue with Google</button><p class="muted" style="text-align:center;margin:12px 0 0">Or use your email address</p></div><form id="atcEmailForm" novalidate><div class="atc-auth-grid"><label>Email address<input autocomplete="email" id="atcEmail" maxlength="254" type="email" required autocapitalize="none" spellcheck="false"/></label><label>Password<input autocomplete="current-password" id="atcPassword" type="password" required aria-describedby="atcPasswordHint"/></label></div><button class="btn secondary" id="atcShowPassword" type="button" aria-pressed="false" style="font-size:13px;padding:7px 12px">Show password</button><p class="muted" id="atcPasswordHint" style="font-size:13px;margin:8px 0">New accounts need a password of at least 12 characters. Already registered? Use your existing password.</p><button class="btn" id="atcSignIn" type="submit">Sign in</button> <button class="btn secondary" id="atcSignUp" type="button">Create free account</button><p style="margin:10px 0 0"><button type="button" id="atcForgotPassword" style="border:0;background:transparent;color:inherit;text-decoration:underline;font:inherit;padding:8px 0;cursor:pointer">Forgot your password?</button></p></form><button class="btn secondary" hidden="" id="atcSignOut" type="button">Sign out</button><div aria-live="polite" id="authStatus" role="status">Checking connection…</div><p class="muted" style="font-size:13px">Choose the Customer Portal to manage your jobs or the Local Service Provider Portal to find work.</p></div></section>
+<section aria-label="Account access" class="atc-auth"><div class="panel v22-account-access" id="v22AccountAccess"><p class="v22-portal-context" id="v22PortalContext">Customer Portal</p><h2 id="atcAccountHeading">Account access</h2><p class="muted" id="atcAccountHelp">Create an account or sign in to Around the Corner. Email confirmation may be required.</p><div id="atcGoogleAccess" hidden style="margin:16px 0"><button class="btn secondary" style="width:100%;padding:14px" id="atcGoogleSignIn" type="button">Continue with Google</button><p class="muted" style="text-align:center;margin:12px 0 0">Or use your email address</p></div><form id="atcEmailForm" novalidate><div class="atc-auth-grid"><label>Email address<input autocomplete="email" id="atcEmail" maxlength="254" type="email" required autocapitalize="none" spellcheck="false"/></label><label>Password<input autocomplete="current-password" id="atcPassword" type="password" required aria-describedby="atcPasswordHint"/></label></div><button class="btn secondary" id="atcShowPassword" type="button" aria-pressed="false" style="font-size:13px;padding:7px 12px">Show password</button><p class="muted" id="atcPasswordHint" style="font-size:13px;margin:8px 0">New accounts need a password of at least 12 characters. Already registered? Use your existing password.</p><button class="btn" id="atcSignIn" type="submit">Sign in</button> <button class="btn secondary" id="atcSignUp" type="button">Create free account</button><p style="margin:10px 0 0"><button type="button" id="atcForgotPassword" style="border:0;background:transparent;color:inherit;text-decoration:underline;font:inherit;padding:8px 0;cursor:pointer">Forgot your password?</button> <span aria-hidden="true"> · </span><button type="button" id="atcResendConfirmation" style="border:0;background:transparent;color:inherit;text-decoration:underline;font:inherit;padding:8px 0;cursor:pointer">Resend verification email</button></p><div class="notice" id="atcVerificationGuide" hidden role="region" aria-label="Email verification next steps"><strong>Check your email</strong><p id="atcVerificationAddress" style="overflow-wrap:anywhere;margin:8px 0"></p><ol style="margin:8px 0;padding-left:24px"><li>Look for an Around the Corner confirmation email, including your spam folder.</li><li>Open the verification link in your email.</li><li>Return here and sign in if needed.</li></ol><p class="muted" style="font-size:13px;margin:8px 0 0">Wrong address? Edit your email above. Already registered? Sign in or use password recovery. You can request another verification email after one minute.</p></div></form><button class="btn secondary" hidden="" id="atcSignOut" type="button">Sign out</button><div aria-live="polite" id="authStatus" role="status">Checking connection…</div><p class="muted" style="font-size:13px">Choose the Customer Portal to manage your jobs or the Local Service Provider Portal to find work.</p></div></section>
 <script type="module">
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 const supabase=createClient('https://tbcbaxvwfdcaspmejgql.supabase.co','sb_publishable_rGTKiec5qEKL5AyvvCjQOA_LFirjIkH');
@@ -267,10 +267,27 @@ const status=message=>{$('authStatus').textContent=message};
 let activeDashboardUser=null;
 let googleAvailable=false;
 let emailAuthBusy=false;
+let lastVerificationRequest=0;
+const authReturnUrl='https://biway1-oss.github.io/around-the-corner/';
+function showVerificationGuide(email){
+ $('atcVerificationAddress').textContent='If verification is needed for '+email+', a confirmation email will be sent when the request succeeds.';
+ $('atcVerificationGuide').hidden=false;
+}
+function clearVerificationGuide(){
+ $('atcVerificationGuide').hidden=true;
+ $('atcVerificationAddress').textContent='';
+}
+$('atcEmail').addEventListener('input',clearVerificationGuide);
+function verificationFeedback(error){
+ if(error?.status===429||error?.code==='over_email_send_rate_limit'||error?.code==='over_request_rate_limit')return 'Too many email requests. Please wait before trying again.';
+ if(error?.name==='AuthRetryableFetchError'||error?.status>=500||error?.code==='email_address_not_authorized')return 'Verification email could not be sent. Please try again later.';
+ return 'If this address needs confirmation, check your inbox and spam folder for a verification link.';
+}
+function shouldWaitForVerification(now,last){return last>0&&now-last<60000;}
 function syncEmailControls(){
  const signedIn=!!activeDashboardUser;
  $('atcEmailForm').hidden=signedIn;
- for(const id of ['atcEmail','atcPassword','atcSignIn','atcSignUp','atcShowPassword','atcGoogleSignIn','atcForgotPassword'])$(id).disabled=signedIn||emailAuthBusy;
+ for(const id of ['atcEmail','atcPassword','atcSignIn','atcSignUp','atcShowPassword','atcGoogleSignIn','atcForgotPassword','atcResendConfirmation'])$(id).disabled=signedIn||emailAuthBusy;
  $('atcEmailForm').setAttribute('aria-busy',String(emailAuthBusy));
 }
 function concealPassword(){ $('atcPassword').type='password';$('atcShowPassword').textContent='Show password';$('atcShowPassword').setAttribute('aria-pressed','false'); }
@@ -319,7 +336,7 @@ function setDashboardRole(role){
  if(activeDashboardUser){try{localStorage.setItem('atc-dashboard-role-'+activeDashboardUser.id,valid)}catch(e){}}
 }
 $('dashboardRole').addEventListener('change',e=>setDashboardRole(e.target.value));
-function updateUser(user){activeDashboardUser=user;syncGoogle();if(user){let role='customer';try{role=localStorage.getItem('atc-dashboard-role-'+user.id)||'customer'}catch(e){}setDashboardRole(role)}$('myDashboard').hidden=!user;$('dashboardNav').hidden=!user;$('dashboardWelcome').textContent=user?'Signed in as '+(user.email||'your account'):'';$('atcSignOut').hidden=!user;if(user){$('atcPassword').value='';concealPassword();}syncEmailControls();status(user?'Signed in as '+(user.email||'your account'):'Not signed in.');}
+function updateUser(user){activeDashboardUser=user;syncGoogle();if(user){let role='customer';try{role=localStorage.getItem('atc-dashboard-role-'+user.id)||'customer'}catch(e){}setDashboardRole(role)}$('myDashboard').hidden=!user;$('dashboardNav').hidden=!user;$('dashboardWelcome').textContent=user?'Signed in as '+(user.email||'your account'):'';$('atcSignOut').hidden=!user;if(user){$('atcPassword').value='';concealPassword();clearVerificationGuide();}syncEmailControls();status(user?'Signed in as '+(user.email||'your account'):'Not signed in.');}
 try{
  const {data,error}=await supabase.auth.getUser();if(error && error.name!=='AuthSessionMissingError')status('Connection issue: '+error.message);else updateUser(data.user);
  supabase.auth.onAuthStateChange((_event,session)=>updateUser(session?.user||null));
@@ -330,18 +347,32 @@ async function auth(action){
  $('atcEmail').value=email;
  const invalid=validateEmailCredentials(action,email,$('atcEmail').validity.valid,password);
  if(invalid){status(invalid.message);$(invalid.field).focus();return;}
+ if(action==='signup'&&shouldWaitForVerification(Date.now(),lastVerificationRequest)){status('Please wait at least one minute before requesting another account confirmation.');return;}
+ if(action==='signup')lastVerificationRequest=Date.now();
  emailAuthBusy=true;syncEmailControls();status(action==='signup'?'Creating your account…':'Signing in…');
  try{
-  const {data,error}=await (action==='signup'?supabase.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}}):supabase.auth.signInWithPassword({email,password}));
+  const {data,error}=await (action==='signup'?supabase.auth.signUp({email,password,options:{emailRedirectTo:authReturnUrl}}):supabase.auth.signInWithPassword({email,password}));
   if(error)throw error;
-  if(action==='signup'&&!data.session){$('atcPassword').value='';concealPassword();status('Check your inbox and spam folder for a confirmation email. If you already have an account, sign in instead.');}
+  if(action==='signup'&&!data.session){$('atcPassword').value='';concealPassword();showVerificationGuide(email);status('Check your inbox and spam folder for a confirmation email. If you already have an account, sign in instead.');}
   else if(data.user)updateUser(data.user);
   else status('Could not confirm your session. Please try signing in again.');
- }catch(e){status(friendlyAuthError(e,action));}
+ }catch(e){if(e?.code==='email_not_confirmed')showVerificationGuide(email);status(friendlyAuthError(e,action));}
  finally{emailAuthBusy=false;concealPassword();syncEmailControls();}
 }
 $('atcEmailForm').addEventListener('submit',event=>{event.preventDefault();void auth('signin');});
 $('atcSignUp').addEventListener('click',()=>auth('signup'));
+$('atcResendConfirmation').addEventListener('click',async()=>{
+ if(emailAuthBusy||activeDashboardUser||($('atcGoogleSignIn').disabled&&googleAvailable))return;
+ const email=$('atcEmail').value.trim();$('atcEmail').value=email;
+ if(!email||!$('atcEmail').validity.valid){status('Enter a valid email address above, then choose Resend verification email.');$('atcEmail').focus();return;}
+ if(shouldWaitForVerification(Date.now(),lastVerificationRequest)){status('Please wait at least one minute before requesting another verification email.');return;}
+ emailAuthBusy=true;lastVerificationRequest=Date.now();syncEmailControls();status('Requesting verification email…');
+ try{
+  const {error}=await supabase.auth.resend({type:'signup',email,options:{emailRedirectTo:authReturnUrl}});
+  if(!activeDashboardUser){showVerificationGuide(email);status(verificationFeedback(error));}
+ }catch{if(!activeDashboardUser)status('Verification email could not be requested. Check your connection and try again.');}
+ finally{emailAuthBusy=false;syncEmailControls();}
+});
 let lastResetRequest=0;
 function resetFeedback(error){
  if(error?.status===429||error?.code==='over_email_send_rate_limit'||error?.code==='over_request_rate_limit')return 'Too many requests. Please wait before requesting another reset email.';
