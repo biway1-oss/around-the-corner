@@ -103,3 +103,11 @@ Record version, test date, expected and actual result. Static checks, catalog in
 ## V109 provider onboarding and payment regression
 - Guided provider setup displays saved/published state, service location, optional portfolio count, and actual main-service credential verification; existing forms and controls retained. Saved profile and portfolio sections collapse; publication requires explicit confirmation; auth transitions invalidate stale editor state. All 26 inline scripts parsed and seven static checks passed. Mobile and two-account browser testing still required.
 - Read-only payment regression: all three existing sandbox ledger records have correct 2% labour-only commission and total arithmetic; all three have recorded refunds, two direct charges. Four privilege checks passed (server-only reservation, no anonymous eligibility, client refund ledger/settlement writes denied). Fourteen pure refund calculation/history checks passed. No new charges or refunds, no live payments or generalized execution enabled. Outstanding: generalized refund settlement, browser checkout for new eligible booking, failure/replay/payout tests, security configuration and recovery, policy clearance, domain/email and owner approval.
+
+
+## V110 static usability checks — 2026-12-05
+- [x] Hardened malformed URL fragments, nested collapsed-section navigation and hidden-section handling. Seven isolated helper checks passed: plain, encoded, malformed, empty and non-fragment inputs, nested details, and hidden targets.
+- [x] Checked all 26 inline script bodies for syntax (16 classic; 10 module bodies after removal of their single external import, compiled in async function context); no duplicate static HTML IDs detected. This is not a full module loader or browser test.
+- [x] Added reduced-motion CSS and form/card width constraints. Visual and device verification pending.
+- [x] Confirmed updated frontend stored in GitHub at commit 1ad5a4e579e68d231584c9b4b1f69ab684ae049f. No database, Stripe or live-payment settings changed.
+- [ ] Browser regression on Android, iOS and desktop; independent account and unauthorized-access checks; real sandbox payout and failure/replay tests; MFA and backup/restore evidence. V110 is not a security sign-off or launch approval.
