@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
-<title>Around the Corner V111 | Good help is closer than you think.</title>
+<title>Around the Corner V112 | Good help is closer than you think.</title>
 <meta name="referrer" content="no-referrer"/>
 <script>
 (()=>{const params=new URLSearchParams(location.hash.slice(1));if(params.get('type')==='recovery'){document.documentElement.style.visibility='hidden';location.replace(new URL('./recovery.html',location.href).href+location.hash);}})();
@@ -340,7 +340,7 @@ $('atcGoogleSignIn').addEventListener('click',async()=>{
  const button=$('atcGoogleSignIn');if(button.disabled)return;button.disabled=true;
  try{
   const context=$('v22AccountAccess').dataset;
-  try{sessionStorage.setItem('atc-oauth-return',JSON.stringify({role:context.role==='provider'?'provider':'customer',destination:context.destination==='post'?'post':'myDashboard',created:Date.now()}));}catch(e){}
+  try{sessionStorage.setItem('atc-oauth-return',JSON.stringify({role:context.role==='provider'?'provider':'customer',destination:['post','myDashboard','atcDirectoryEditor','atcPublicPortfolioEditor','liveOpen','v11LiveInbox','liveMarketplace','v18Trust','v14Scheduler','v15Notifications'].includes(context.destination)?context.destination:'myDashboard',created:Date.now()}));}catch(e){}
   status('Opening Google sign-in…');
   const {error}=await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:'https://biway1-oss.github.io/around-the-corner/'}});
   if(error)throw error;
@@ -2103,7 +2103,7 @@ const safeDate=d=>d?new Date(d).toLocaleString('en-CA',{dateStyle:'medium',timeS
 function addCard(root,title,sub){const el=make('article','');el.className='v19-record';el.append(make('strong',title),make('small',sub));root.append(el);return el}
 function empty(root,txt){root.replaceChildren(make('p',txt));root.firstChild.className='v19-empty'}
 function stat(label,value){const e=make('div','');e.className='v19-stat';e.append(make('strong',String(value)),make('span',label));$('v19Stats').append(e)}
-function links(role){const actions=role==='provider'?[['Business profile','#atcDirectoryEditor'],['Show your work','#atcPublicPortfolioEditor'],['Find local jobs','#liveOpen'],['Messages & quotes','#v11LiveInbox'],['Accepted jobs','#v14Scheduler'],['Complete & review','#v18Trust']]:[['Post a job','#post'],['My posted jobs','#liveMarketplace'],['Messages & quotes','#v11LiveInbox'],['Appointments','#v14Scheduler'],['Reviews','#v18Trust'],['Reminders','#v15Notifications']];$('v19Actions').replaceChildren();for(const [label,href] of actions){const a=make('a',label);a.href=href;a.onclick=event=>{event.preventDefault();let target=$(href.slice(1));if(href==='#atcPublicPortfolioEditor'&&target?.hidden)target=$('atcDirectoryEditor');if(!target)return;target.closest('details.atc-v39-group')?.setAttribute('open','');document.querySelector('[data-hub-target="'+target.id+'"]')?.click();target.scrollIntoView({behavior:'smooth',block:'start'});};$('v19Actions').append(a)}}
+function links(role){const actions=role==='provider'?[['Business profile','#atcDirectoryEditor'],['Show your work','#atcPublicPortfolioEditor'],['Find local jobs','#liveOpen'],['Messages & quotes','#v11LiveInbox'],['Accepted jobs','#v14Scheduler'],['Complete & review','#v18Trust']]:[['Post a job','#post'],['My posted jobs','#liveMarketplace'],['Messages & quotes','#v11LiveInbox'],['Appointments','#v14Scheduler'],['Reviews','#v18Trust'],['Reminders','#v15Notifications']];$('v19Actions').replaceChildren();for(const [label,href] of actions){const a=make('a',label);a.href=href;a.onclick=event=>{event.preventDefault();let target=$(href.slice(1));if(href==='#atcPublicPortfolioEditor'&&target?.hidden)target=$('atcDirectoryEditor');if(!target||target.closest('[hidden]'))return;for(let parent=target;parent;parent=parent.parentElement){if(parent.tagName==='DETAILS')parent.open=true;}const panel=target.closest('[data-hub-panel]');document.querySelector('[data-hub-target="'+(panel?.id||target.id)+'"]')?.click();target.scrollIntoView({behavior:'smooth',block:'start'});};$('v19Actions').append(a)}}
 let dashboardEpoch=0,dashboardAccount=null,providerSnapshot=null;
 const quoteStatusLabel=status=>({pending:'Awaiting customer',accepted:'Accepted',declined:'Declined',rejected:'Declined',withdrawn:'Withdrawn',expired:'Expired',superseded:'Replaced'}[status]||'Other status');
 function quoteMoney(amount,currency){try{return new Intl.NumberFormat('en-CA',{style:'currency',currency,currencyDisplay:'code'}).format(Number(amount));}catch(e){return String(amount)+' (currency unavailable)';}}
@@ -2209,7 +2209,7 @@ setTimeout(load,400);
 const menu=document.getElementById('v22PortalMenu'),button=document.getElementById('v22PortalButton'),dash=document.getElementById('myDashboard'),dashNav=document.getElementById('dashboardNav');
 let pendingRole=null;
 let pendingDestination=null;
-try{const raw=sessionStorage.getItem('atc-oauth-return');sessionStorage.removeItem('atc-oauth-return');if(raw){const saved=JSON.parse(raw);if(Date.now()-saved.created>=0&&Date.now()-saved.created<15*60*1000&&['customer','provider'].includes(saved.role)&&['post','myDashboard'].includes(saved.destination)){pendingRole=saved.role;pendingDestination=saved.destination;}}}catch(e){}
+try{const raw=sessionStorage.getItem('atc-oauth-return');sessionStorage.removeItem('atc-oauth-return');if(raw){const saved=JSON.parse(raw);if(Date.now()-saved.created>=0&&Date.now()-saved.created<15*60*1000&&['customer','provider'].includes(saved.role)&&['post','myDashboard','atcDirectoryEditor','atcPublicPortfolioEditor','liveOpen','v11LiveInbox','liveMarketplace','v18Trust','v14Scheduler','v15Notifications'].includes(saved.destination)){pendingRole=saved.role;pendingDestination=saved.destination;}}}catch(e){}
 function showMenu(open){menu.hidden=!open;button.setAttribute('aria-expanded',String(open));}
 button.addEventListener('click',()=>{showMenu(menu.hidden);});
 document.addEventListener('click',e=>{if(!e.target.closest('#v22PortalNav'))showMenu(false)});
@@ -2218,9 +2218,10 @@ function applyRole(role){const select=document.getElementById('dashboardRole');i
 function openDestination(id){
  const requested=document.getElementById(id);
  const target=id==='atcPublicPortfolioEditor'&&requested?.hidden?document.getElementById('atcDirectoryEditor'):(requested||dash);
- const group=target.closest('details.atc-v39-group');
- if(group)group.open=true;
- document.querySelector('[data-hub-target="'+target.id+'"]')?.click();
+ if(target.closest('[hidden]'))return;
+ for(let parent=target;parent;parent=parent.parentElement){if(parent.tagName==='DETAILS')parent.open=true;}
+ const panel=target.closest('[data-hub-panel]');
+ document.querySelector('[data-hub-target="'+(panel?.id||target.id)+'"]')?.click();
  target.scrollIntoView({behavior:'smooth',block:'start'});
 }
 function choosePortal(role,destination=null){
