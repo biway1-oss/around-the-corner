@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
-<title>Around the Corner V82 | Good help is closer than you think.</title>
+<title>Around the Corner V83 | Good help is closer than you think.</title>
 <meta name="referrer" content="no-referrer"/>
 <script>
 (()=>{const params=new URLSearchParams(location.hash.slice(1));if(params.get('type')==='recovery'){document.documentElement.style.visibility='hidden';location.replace(new URL('./recovery.html',location.href).href+location.hash);}})();
@@ -213,11 +213,11 @@ button.btn,a.btn{min-height:44px}input,select,textarea{font-size:16px}
 <select id="dashboardRole" style="width:100%;max-width:380px;padding:12px;border:1px solid #bccfc4;border-radius:10px"><option value="customer">Customer</option><option value="provider">Local Service Provider</option></select>
 <p class="muted" style="margin:12px 0">Switch between views anytime. Your choice is saved on this device for your signed-in account.</p>
 <div class="v19-workspace" id="v19Workspace">
-<div class="v19-top"><div><p class="eyebrow">V19 · Connected dashboard</p><h3 id="v19Heading">Your workspace</h3><p class="muted">Your actual account activity, not demo data.</p></div><button class="btn secondary" id="v19Refresh" type="button">Refresh dashboard</button></div>
+<div class="v19-top"><div><p class="eyebrow">Your account activity</p><h3 id="v19Heading">Your workspace</h3><p class="muted">Your actual account activity, not demo data.</p></div><button class="btn secondary" id="v19Refresh" type="button">Refresh dashboard</button></div>
 <div aria-live="polite" class="v19-stats" id="v19Stats"></div>
 <nav aria-label="Dashboard shortcuts" class="v19-actions" id="v19Actions"></nav>
 <p class="muted" id="v19Status" role="status">Sign in to load your workspace.</p>
-<div class="v19-columns"><section><h3 id="v19JobsHeading">My jobs</h3><div id="v19Jobs"></div></section><section><h3>Upcoming appointments</h3><div id="v19Appointments"></div><h3>Recent notifications</h3><div id="v19Notifications"></div></section></div>
+<div class="v19-columns"><section><h3 id="v19JobsHeading">My jobs</h3><div id="atcProviderQuoteFilters" hidden><label for="atcProviderQuoteStatus">Show quotes</label><select id="atcProviderQuoteStatus"><option value="all">All quotes</option><option value="pending">Awaiting customer</option><option value="accepted">Accepted</option><option value="other">Closed or other</option></select></div><div id="v19Jobs"></div></section><section><h3>Upcoming appointments</h3><div id="v19Appointments"></div><h3>Recent notifications</h3><div id="v19Notifications"></div></section></div>
 <section hidden="" id="v19ProviderReviews"><h3>My verified reviews</h3><div id="v19Reviews"></div></section>
 </div>
 <p class="muted" style="font-size:13px">This overview shows connected Supabase records. Use the shortcuts to open the existing full job, messaging, photo, and calendar tools. Earnings are not shown until real payment records exist.</p>
@@ -1489,7 +1489,7 @@ $('v12SendQuote').onclick=async()=>{
    const draft=readQuoteAmounts();
    if(draft?.labour===amounts.labour&&draft?.materials===amounts.materials&&$('v12Notes').value.trim()===notes)resetQuoteDraft();
    await showQuotes();
-   if(sameSession(epoch,actor)&&active===threadId)status('Quote sent. The customer can review and accept it.');
+   if(sameSession(epoch,actor)&&active===threadId){status('Quote sent. The customer can review and accept it.');document.dispatchEvent(new Event('atc-provider-quote-sent'));}
   }
  }catch(e){if(sameSession(epoch,actor)&&active===threadId)status('Quote not sent: '+e.message);}
  finally{quoteBusy=false;button.disabled=false;}
@@ -1726,23 +1726,85 @@ import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2
 const db=createClient('https://tbcbaxvwfdcaspmejgql.supabase.co','sb_publishable_rGTKiec5qEKL5AyvvCjQOA_LFirjIkH');
 const $=id=>document.getElementById(id),make=(tag,txt)=>{const e=document.createElement(tag);e.textContent=txt;return e};
 const safeDate=d=>d?new Date(d).toLocaleString('en-CA',{dateStyle:'medium',timeStyle:'short'}):'Not scheduled';
-function addCard(root,title,sub){const el=make('article','');el.className='v19-record';el.append(make('strong',title),make('small',sub));root.append(el)}
+function addCard(root,title,sub){const el=make('article','');el.className='v19-record';el.append(make('strong',title),make('small',sub));root.append(el);return el}
 function empty(root,txt){root.replaceChildren(make('p',txt));root.firstChild.className='v19-empty'}
 function stat(label,value){const e=make('div','');e.className='v19-stat';e.append(make('strong',String(value)),make('span',label));$('v19Stats').append(e)}
 function links(role){const actions=role==='provider'?[['Business profile','#atcDirectoryEditor'],['Show your work','#atcPublicPortfolioEditor'],['Find local jobs','#liveOpen'],['Messages & quotes','#v11LiveInbox'],['Accepted jobs','#v14Scheduler'],['Complete & review','#v18Trust']]:[['Post a job','#post'],['My posted jobs','#liveMarketplace'],['Messages & quotes','#v11LiveInbox'],['Appointments','#v14Scheduler'],['Reviews','#v18Trust'],['Reminders','#v15Notifications']];$('v19Actions').replaceChildren();for(const [label,href] of actions){const a=make('a',label);a.href=href;a.onclick=event=>{event.preventDefault();let target=$(href.slice(1));if(href==='#atcPublicPortfolioEditor'&&target?.hidden)target=$('atcDirectoryEditor');if(!target)return;target.closest('details.atc-v39-group')?.setAttribute('open','');document.querySelector('[data-hub-target="'+target.id+'"]')?.click();target.scrollIntoView({behavior:'smooth',block:'start'});};$('v19Actions').append(a)}}
-async function load(){const status=$('v19Status');if($('myDashboard').hidden)return;const {data:{user},error:authError}=await db.auth.getUser();if(authError||!user){status.textContent='Sign in to load your dashboard.';return}const role=$('dashboardRole').value;links(role);$('v19Heading').textContent=role==='provider'?'Your provider workspace':'Your customer workspace';$('v19JobsHeading').textContent=role==='provider'?'Accepted jobs & quotes':'My posted jobs';$('v19ProviderReviews').hidden=role!=='provider';status.textContent='Loading connected records…';$('v19Stats').replaceChildren();for(const id of ['v19Jobs','v19Appointments','v19Notifications','v19Reviews'])$(id).replaceChildren();try{
- const [jobsR,threadsR,notificationsR]=await Promise.all([db.from('atc_jobs').select('id,title,status,created_at').eq('customer_id',user.id).order('created_at',{ascending:false}).limit(50),db.from('atc_threads').select('id,job_id,customer_id,provider_id').or(`customer_id.eq.${user.id},provider_id.eq.${user.id}`).limit(100),db.from('atc_job_notifications').select('title,body,created_at,read_at').eq('recipient_id',user.id).order('created_at',{ascending:false}).limit(5)]);
- for(const r of [jobsR,threadsR,notificationsR])if(r.error)throw r.error;
- const jobs=jobsR.data||[],threads=threadsR.data||[];const myThreads=threads.filter(t=>role==='provider'?t.provider_id===user.id:t.customer_id===user.id);const threadIds=myThreads.map(t=>t.id);
- const quotesR=threadIds.length?await db.from('atc_conversation_quotes').select('id,thread_id,status,labour,materials').in('thread_id',threadIds):{data:[]};if(quotesR.error)throw quotesR.error;const quotes=quotesR.data||[];const quoteIds=quotes.map(q=>q.id);
- const schedulesR=quoteIds.length?await db.from('atc_job_schedules').select('quote_id,status,scheduled_at,duration_minutes').in('quote_id',quoteIds):{data:[]};if(schedulesR.error)throw schedulesR.error;const schedules=schedulesR.data||[];const accepted=quotes.filter(q=>q.status==='accepted');const upcoming=schedules.filter(s=>s.status==='confirmed'&&s.scheduled_at&&new Date(s.scheduled_at)>new Date()).sort((a,b)=>new Date(a.scheduled_at)-new Date(b.scheduled_at));
- if(role==='customer'){stat('Jobs posted',jobs.length);stat('Accepted quotes',accepted.length);stat('Upcoming jobs',upcoming.length);stat('Unread reminders',(notificationsR.data||[]).filter(n=>!n.read_at).length);if(!jobs.length)empty($('v19Jobs'),'No jobs posted yet.');else jobs.slice(0,8).forEach(j=>addCard($('v19Jobs'),j.title||'Untitled job','Status: '+(j.status||'unknown')))}else{stat('Conversations',myThreads.length);stat('Quotes sent',quotes.length);stat('Accepted quotes',accepted.length);stat('Upcoming jobs',upcoming.length);if(!quotes.length)empty($('v19Jobs'),'No quotes yet. Open Available Jobs or Messages to get started.');else quotes.slice(0,8).forEach(q=>addCard($('v19Jobs'),'Quote · $'+(Number(q.labour||0)+Number(q.materials||0)).toFixed(2),'Status: '+q.status))}
- if(!upcoming.length)empty($('v19Appointments'),'No upcoming confirmed appointments.');else upcoming.slice(0,8).forEach(s=>addCard($('v19Appointments'),safeDate(s.scheduled_at),(s.duration_minutes||120)+' minute job · Confirmed'));
- const notices=notificationsR.data||[];if(!notices.length)empty($('v19Notifications'),'No reminders yet.');else notices.forEach(n=>addCard($('v19Notifications'),n.title||'Notification',(n.read_at?'Read':'Unread')+' · '+safeDate(n.created_at)));
- if(role==='provider'){const reviewsR=await db.from('atc_verified_reviews').select('rating,review,created_at').eq('provider_id',user.id).order('created_at',{ascending:false}).limit(20);if(reviewsR.error)throw reviewsR.error;const reviews=reviewsR.data||[];if(!reviews.length)empty($('v19Reviews'),'No verified reviews yet.');else{const avg=reviews.reduce((a,r)=>a+Number(r.rating),0)/reviews.length;addCard($('v19Reviews'),avg.toFixed(1)+' / 5 stars','Average of '+reviews.length+' recent verified reviews');reviews.forEach(r=>addCard($('v19Reviews'),r.rating+' / 5 stars',r.review||'Verified completed job'))}}
- status.textContent='Dashboard updated. Information is from your signed-in account.';
- }catch(e){status.textContent='Could not load dashboard: '+(e.message||e)}}
- $('v19Refresh').addEventListener('click',load);document.addEventListener('atc-v19-role',()=>setTimeout(load,0));db.auth.onAuthStateChange(()=>setTimeout(load,150));setTimeout(load,400);
+let dashboardEpoch=0,dashboardAccount=null,providerSnapshot=null;
+const quoteStatusLabel=status=>({pending:'Awaiting customer',accepted:'Accepted',declined:'Declined',rejected:'Declined',withdrawn:'Withdrawn',expired:'Expired',superseded:'Replaced'}[status]||'Other status');
+function quoteMoney(amount,currency){try{return new Intl.NumberFormat('en-CA',{style:'currency',currency,currencyDisplay:'code'}).format(Number(amount));}catch(e){return String(amount)+' (currency unavailable)';}}
+function clearDashboard(){dashboardEpoch++;providerSnapshot=null;for(const id of ['v19Stats','v19Actions','v19Jobs','v19Appointments','v19Notifications','v19Reviews'])$(id).replaceChildren();$('atcProviderQuoteFilters').hidden=true;$('v19ProviderReviews').hidden=true;}
+function renderProviderQuotes(){
+ const snapshot=providerSnapshot;if(!snapshot||snapshot.epoch!==dashboardEpoch||$('dashboardRole').value!=='provider'||$('myDashboard').hidden)return;
+ const root=$('v19Jobs');root.replaceChildren();
+ const filter=$('atcProviderQuoteStatus').value;
+ const rows=snapshot.quotes.filter(q=>filter==='all'||(filter==='other'?!['pending','accepted'].includes(q.status):q.status===filter));
+ if(!rows.length){empty(root,filter==='all'?'No quotes yet. Find local jobs to get started.':'No quotes match this status.');return;}
+ const visible=rows.slice(0,10);
+ for(const q of visible){
+  const thread=snapshot.threads.get(q.thread_id),job=snapshot.jobs.get(thread?.job_id);
+  const card=addCard(root,job?.title||'Job conversation',quoteStatusLabel(q.status)+' · '+quoteMoney(Number(q.labour)+Number(q.materials),q.currency));
+  card.append(make('p','Labour: '+quoteMoney(q.labour,q.currency)+' · Materials: '+quoteMoney(q.materials,q.currency)));
+  if(job?.area)card.append(make('small',job.area));
+  const action=make('button','Open conversation & quote');action.type='button';action.className='btn secondary';action.style.cssText='display:block;margin-top:10px';
+  action.onclick=async()=>{action.disabled=true;try{
+   const {data,error}=await db.auth.getUser();if(error||data.user?.id!==snapshot.actor||snapshot.epoch!==dashboardEpoch||$('dashboardRole').value!=='provider')return;
+   await window.atcOpenExistingThread(q.thread_id);
+   if(snapshot.epoch===dashboardEpoch)$('atcQuoteDropdown').open=true;
+  }catch(e){if(snapshot.epoch===dashboardEpoch)$('v19Status').textContent='Could not open the conversation. Try Messages.';}finally{action.disabled=false;}};
+  card.append(action);
+ }
+ if(rows.length>10)root.append(make('p','Showing the 10 most recent matching quotes. Open Messages & quotes for the full history.'));
+}
+$('atcProviderQuoteStatus').addEventListener('change',renderProviderQuotes);
+async function load(){
+ const status=$('v19Status');clearDashboard();const epoch=dashboardEpoch,role=$('dashboardRole').value;
+ if($('myDashboard').hidden){status.textContent='Sign in to load your workspace.';return;}
+ $('v19Heading').textContent=role==='provider'?'Your provider workspace':'Your customer workspace';
+ $('v19JobsHeading').textContent=role==='provider'?'My quotes & jobs':'My posted jobs';
+ status.textContent='Loading connected records…';
+ let actor=null;const valid=()=>epoch===dashboardEpoch&&!$('myDashboard').hidden&&$('dashboardRole').value===role&&(!dashboardAccount||dashboardAccount===actor);
+ try{
+  const {data:{user},error:authError}=await db.auth.getUser();if(authError||!user)throw Error('Sign in to load your dashboard.');
+  actor=user.id;if(!valid())return;dashboardAccount=actor;links(role);
+  const [jobsR,threadsR,notificationsR]=await Promise.all([
+   role==='customer'?db.from('atc_jobs').select('id,title,status,created_at').eq('customer_id',actor).order('created_at',{ascending:false}).limit(50):Promise.resolve({data:[]}),
+   db.from('atc_threads').select('id,job_id,customer_id,provider_id').eq(role==='provider'?'provider_id':'customer_id',actor).order('created_at',{ascending:false}).limit(100),
+   db.from('atc_job_notifications').select('title,body,created_at,read_at').eq('recipient_id',actor).order('created_at',{ascending:false}).limit(5)
+  ]);
+  if(!valid())return;for(const r of [jobsR,threadsR,notificationsR])if(r.error)throw r.error;
+  const jobs=jobsR.data||[],myThreads=threadsR.data||[],threadIds=myThreads.map(t=>t.id),jobIds=[...new Set(myThreads.map(t=>t.job_id))];
+  const [quotesR,providerJobsR]=await Promise.all([
+   threadIds.length?db.from('atc_conversation_quotes').select('id,thread_id,status,labour,materials,currency,created_at').in('thread_id',threadIds).order('created_at',{ascending:false}):Promise.resolve({data:[]}),
+   role==='provider'&&jobIds.length?db.from('atc_jobs').select('id,title,area').in('id',jobIds):Promise.resolve({data:[]})
+  ]);
+  if(!valid())return;if(quotesR.error)throw quotesR.error;if(providerJobsR.error)throw providerJobsR.error;
+  const quotes=quotesR.data||[],quoteIds=quotes.map(q=>q.id);
+  const [schedulesR,reviewsR]=await Promise.all([
+   quoteIds.length?db.from('atc_job_schedules').select('quote_id,status,scheduled_at,duration_minutes').in('quote_id',quoteIds):Promise.resolve({data:[]}),
+   role==='provider'?db.from('atc_verified_reviews').select('rating,review,created_at').eq('provider_id',actor).order('created_at',{ascending:false}).limit(20):Promise.resolve({data:[]})
+  ]);
+  if(!valid())return;if(schedulesR.error)throw schedulesR.error;if(reviewsR.error)throw reviewsR.error;
+  const current=await db.auth.getUser();if(!valid()||current.error||current.data.user?.id!==actor)return;
+  const schedules=schedulesR.data||[],accepted=quotes.filter(q=>q.status==='accepted'),upcoming=schedules.filter(s=>s.status==='confirmed'&&s.scheduled_at&&new Date(s.scheduled_at)>new Date()).sort((a,b)=>new Date(a.scheduled_at)-new Date(b.scheduled_at));
+  if(role==='customer'){stat('Recent jobs posted',jobs.length);stat('Accepted quotes',accepted.length);stat('Upcoming jobs',upcoming.length);stat('Unread recent reminders',(notificationsR.data||[]).filter(n=>!n.read_at).length);if(!jobs.length)empty($('v19Jobs'),'No jobs posted yet.');else jobs.slice(0,10).forEach(j=>addCard($('v19Jobs'),j.title||'Untitled job','Status: '+(j.status||'unknown')));}
+  else{
+   stat('Recent conversations',myThreads.length);stat('Awaiting customer',quotes.filter(q=>q.status==='pending').length);stat('Accepted quotes',accepted.length);stat('Upcoming jobs',upcoming.length);
+   providerSnapshot={actor,epoch,quotes,threads:new Map(myThreads.map(t=>[t.id,t])),jobs:new Map((providerJobsR.data||[]).map(j=>[j.id,j]))};
+   $('atcProviderQuoteFilters').hidden=false;renderProviderQuotes();
+   $('v19ProviderReviews').hidden=false;const reviews=reviewsR.data||[];if(!reviews.length)empty($('v19Reviews'),'No verified reviews yet.');else{const avg=reviews.reduce((a,r)=>a+Number(r.rating),0)/reviews.length;addCard($('v19Reviews'),avg.toFixed(1)+' / 5 stars','Average of '+reviews.length+' recent verified reviews');reviews.forEach(r=>addCard($('v19Reviews'),r.rating+' / 5 stars',r.review||'Verified completed job'));}
+  }
+  if(!upcoming.length)empty($('v19Appointments'),'No upcoming confirmed appointments.');else upcoming.slice(0,8).forEach(s=>addCard($('v19Appointments'),safeDate(s.scheduled_at),(s.duration_minutes||120)+' minute job · Confirmed'));
+  const notices=notificationsR.data||[];if(!notices.length)empty($('v19Notifications'),'No reminders yet.');else notices.forEach(n=>addCard($('v19Notifications'),n.title||'Notification',(n.read_at?'Read':'Unread')+' · '+safeDate(n.created_at)));
+  status.textContent='Dashboard updated. Showing recent records from your signed-in account.';
+ }catch(e){if(epoch===dashboardEpoch)status.textContent='Could not load dashboard. Refresh to try again.';}
+}
+$('v19Refresh').addEventListener('click',load);
+document.addEventListener('atc-v19-role',()=>{clearDashboard();$('atcProviderQuoteStatus').value='all';void load();});
+document.addEventListener('atc-job-booked',()=>void load());
+document.addEventListener('atc-provider-quote-sent',()=>void load());
+db.auth.onAuthStateChange((event,session)=>{const next=session?.user?.id||null;if(event==='SIGNED_OUT'||next!==dashboardAccount){dashboardAccount=next;clearDashboard();$('atcProviderQuoteStatus').value='all';if(next)setTimeout(load,150);else $('v19Status').textContent='Sign in to load your workspace.';}});
+setTimeout(load,400);
 </script>
 <script>(function(){const t=document.getElementById('v21DevToggle');if(t)t.addEventListener('click',()=>{const on=document.body.classList.toggle('v21-dev');t.textContent=on?'Hide developer & demo tools':'Show developer & demo tools';t.setAttribute('aria-expanded',String(on));});})();</script><script>(function(){'use strict';
 const menu=document.getElementById('v22PortalMenu'),button=document.getElementById('v22PortalButton'),dash=document.getElementById('myDashboard'),dashNav=document.getElementById('dashboardNav');
