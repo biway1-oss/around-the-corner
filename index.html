@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
-<title>Around the Corner V99 | Good help is closer than you think.</title>
+<title>Around the Corner V100 | Good help is closer than you think.</title>
 <meta name="referrer" content="no-referrer"/>
 <script>
 (()=>{const params=new URLSearchParams(location.hash.slice(1));if(params.get('type')==='recovery'){document.documentElement.style.visibility='hidden';location.replace(new URL('./recovery.html',location.href).href+location.hash);}})();
@@ -823,7 +823,7 @@ async function loadPayments(){
   if(!payments.length)records.append(item('p','No simulated transactions yet.'));
   if(stripeRecords===null){sandbox.append(item('p','Stripe sandbox status unavailable. Refresh to try again.'));}
   else{
-   const testTitles=new Set(['[TEST V91] Jurassic Junk Removal - garage cleanout','[TEST V95] Jurassic Junk Removal - direct charge']);
+   const testTitles=new Set(['[TEST V91] Jurassic Junk Removal - garage cleanout','[TEST V95] Jurassic Junk Removal - direct charge','[TEST V100] Jurassic Junk Removal - mutual refund']);
    const testRows=schedules.filter(r=>testTitles.has(titleFor(r.quote_id))&&complete.has(r.quote_id)&&quotes.get(r.quote_id)?.status==='accepted'&&quotes.get(r.quote_id)?.currency==='CAD');
    const displayRows=new Map(stripeRecords.filter(r=>testTitles.has(titleFor(r.quote_id))).map(r=>[r.quote_id,r]));
    for(const row of testRows)if(!displayRows.has(row.quote_id))displayRows.set(row.quote_id,null);
