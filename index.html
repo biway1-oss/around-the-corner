@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
-<title>Around the Corner V53 | Good help is closer than you think.</title>
+<title>Around the Corner V54 | Good help is closer than you think.</title>
 <style>
 :root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#18322d;background:#f6faf7}*{box-sizing:border-box}body{margin:0}header{background:white;border-bottom:1px solid #e0e9e4;padding:18px max(20px,calc((100vw - 1100px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.logo{font-weight:850;font-size:23px;color:#193d32}nav a{color:#275647;text-decoration:none;margin-left:15px;font-weight:600}.hero{background:linear-gradient(130deg,#193d32,#294e40);color:white;padding:75px 20px;text-align:center}.hero h1{font-size:clamp(34px,6vw,56px);margin:0 0 14px}.hero p{font-size:19px;max-width:620px;margin:0 auto 24px}.btn{border:0;border-radius:9px;padding:13px 19px;background:#f3b948;color:#18322d;font-weight:800;cursor:pointer;display:inline-block;text-decoration:none}.btn.secondary{background:#e3f2e9}.container{max-width:1100px;margin:auto;padding:42px 20px}h2{font-size:29px;margin:0 0 10px}.muted{color:#597168}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px;margin-top:24px}.tile,.panel{background:white;border:1px solid #dce9e2;border-radius:15px;padding:22px;box-shadow:0 3px 12px #153d2810}.tile{font-size:18px;font-weight:700}.tile span{display:block;font-size:30px;margin-bottom:10px}.panel{max-width:720px;margin:25px auto}label{display:block;font-weight:700;margin:16px 0 6px}input,select,textarea{width:100%;border:1px solid #bbd0c5;border-radius:8px;padding:12px;font:inherit}textarea{min-height:100px}footer{background:#193d32;color:white;text-align:center;padding:30px 15px;margin-top:30px}.notice{background:#fff6d9;border:1px solid #f0d18a;padding:13px;border-radius:9px;margin-top:18px}#result{margin-top:15px;font-weight:700}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #d79a17;outline-offset:2px}
 /* Stronger Around the Corner masthead */
@@ -665,12 +665,45 @@ async function refreshDirectory(reset=false){
   const {data,error}=await query.range(directoryPage*10,directoryPage*10+10);
   if(epoch!==directorySearchEpoch)return;
   if(error)throw error;
-  for(const listing of (data||[]).slice(0,10)){const card=document.createElement('article');card.className='demo-job';card.append(item('h3',listing.business_name),item('p',listing.category+' · '+listing.service_area));const count=Number(listing.verified_review_count||0),rating=Number(listing.verified_rating);const ratingLine=item('p',count>0&&Number.isFinite(rating)?'★ '+rating.toFixed(1)+' / 5 · '+count+' verified review'+(count===1?'':'s'):'New provider · No verified reviews yet');ratingLine.style.fontWeight='600';if(listing.credential_verified){const verified=item('p','✓ Credential verification approved');verified.style.cssText='color:#193D32;font-weight:700';card.append(verified);}card.append(ratingLine,item('p',listing.description||'Local service provider'));const gallery=nodeDirectoryGallery(listing.id);card.append(gallery);root.append(card)}
+  for(const listing of (data||[]).slice(0,10)){const card=document.createElement('article');card.className='demo-job';card.append(item('h3',listing.business_name),item('p',listing.category+' · '+listing.service_area));const count=Number(listing.verified_review_count||0),rating=Number(listing.verified_rating);const ratingLine=item('p',count>0&&Number.isFinite(rating)?'★ '+rating.toFixed(1)+' / 5 · '+count+' verified review'+(count===1?'':'s'):'New provider · No verified reviews yet');ratingLine.style.fontWeight='600';if(listing.credential_verified){const verified=item('p','✓ Credential verification approved');verified.style.cssText='color:#193D32;font-weight:700';card.append(verified);}card.append(ratingLine,item('p',listing.description||'Local service provider'));const gallery=nodeDirectoryGallery(listing.id);const request=btn('Request a private quote',()=>openDirectQuote(listing));request.className='btn';card.append(gallery,request);root.append(card)}
   status.textContent=data?.length?'Published providers · Page '+(directoryPage+1):'No published providers match your search yet.';
   el('atcDirectoryPages').hidden=directoryPage===0&&(!data||data.length<=10);
   el('atcDirectoryPrev').disabled=directoryPage===0;el('atcDirectoryNext').disabled=!data||data.length<=10;
  }catch(e){if(epoch===directorySearchEpoch)status.textContent='Provider listings are temporarily unavailable.';}
 }
+
+async function openDirectQuote(listing){
+ let actor;
+ try{actor=await user()}catch(e){alert('Please sign in using the account menu at the top of the page, then return to this provider to request a quote.');return}
+ document.getElementById('atcDirectQuoteDialog')?.remove();
+ const dialog=document.createElement('dialog');dialog.id='atcDirectQuoteDialog';dialog.setAttribute('aria-labelledby','atcDirectQuoteHeading');dialog.style.cssText='width:min(520px,calc(100% - 32px));max-height:85vh;overflow:auto;border:1px solid #d5e5dd;border-radius:16px;padding:20px';
+ const heading=item('h2','Request a private quote');heading.id='atcDirectQuoteHeading';
+ const form=document.createElement('form');
+ function field(label,id,max,placeholder,multiline=false){
+  const l=item('label',label);l.htmlFor=id;const f=document.createElement(multiline?'textarea':'input');f.id=id;f.maxLength=max;f.required=true;f.placeholder=placeholder;if(multiline)f.rows=4;form.append(l,f);return f;
+ }
+ const title=field('Job title','atcDirectQuoteTitle',100,'e.g. Repair a leaking tap');
+ const area=field('Town or neighbourhood','atcDirectQuoteArea',100,'City, region, country');
+ const description=field('What do you need done?','atcDirectQuoteDescription',2000,'Describe the work; avoid contact details and exact addresses.',true);
+ const status=item('p','');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+ const send=item('button','Send private request');send.type='submit';send.className='btn';
+ const cancel=item('button','Cancel');cancel.type='button';cancel.className='btn secondary';cancel.onclick=()=>dialog.close();
+ form.append(send,cancel,status);
+ dialog.append(heading,item('p','To: '+listing.business_name),item('p','Only you and this provider can see this request through the marketplace. Authorized administrators may access it when necessary. No public job preview will be created.'),form);
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ form.addEventListener('submit',async e=>{
+  e.preventDefault();send.disabled=true;cancel.disabled=true;
+  try{
+   const current=await user();if(current.id!==actor.id)throw Error('Your account changed. Close this form and try again.');
+   const {data,error}=await db.rpc('atc_request_direct_quote',{p_listing:listing.id,p_title:title.value.trim(),p_area:area.value.trim(),p_description:description.value.trim()});
+   if(error)throw error;
+   dialog.close();void refresh();if(typeof window.atcOpenExistingThread==='function')await window.atcOpenExistingThread(data);else alert('Request sent. Open your Messages dashboard to see the conversation.');
+  }catch(e){status.textContent='Could not send request: '+e.message;send.disabled=false;cancel.disabled=false}
+ });
+ dialog.addEventListener('cancel',e=>{if(send.disabled)e.preventDefault()});
+ document.body.append(dialog);dialog.showModal();
+}
+
 function directoryStatus(text){el('atcDirectoryStatus').textContent=text}
 async function loadDirectoryEditor(){
  const epoch=++directoryEditorEpoch;directoryOwner=null;directoryListing=null;el('atcPublicPortfolioEditor').hidden=true;el('atcPublicPortfolioOwn').replaceChildren();el('atcPublicPortfolioFile').value='';el('atcPublicPortfolioConsent').checked=false;el('atcDirectoryForm').reset();el('atcDirectorySave').disabled=true;el('atcDirectoryUnpublish').disabled=true;
@@ -950,6 +983,7 @@ async function startJob(id){
   }
 }
 window.atcOpenJobConversation=startJob;
+window.atcOpenExistingThread=async id=>{const inbox=$('v11LiveInbox');if(inbox.closest('details'))inbox.closest('details').open=true;document.querySelector('[data-hub-target="v11LiveInbox"]')?.click();inbox.scrollIntoView({behavior:'smooth',block:'start'});await refresh(id)};
 async function send(){try{await current();if(!active)throw Error('Select a conversation first.');const body=$('v11Body').value.trim();if(!body||body.length>2000)throw Error('Write a message up to 2000 characters.');$('v11Send').disabled=true;const r=await db.from('atc_messages').insert({thread_id:active,sender_id:me.id,body});if(r.error)throw r.error;$('v11Body').value='';await openThread(active);status('Message saved. The other participant can see it when they refresh their inbox.');}catch(e){status('Message not sent: '+e.message);}finally{$('v11Send').disabled=!active;}}
 $('v11Refresh').onclick=refresh;$('v11Send').onclick=send;
 // The existing online-job renderer owns the cards. Attach a button only to real, non-demo job cards.
