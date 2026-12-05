@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
-<title>Around the Corner V59 | Good help is closer than you think.</title>
+<title>Around the Corner V60 | Good help is closer than you think.</title>
 <style>
 :root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#18322d;background:#f6faf7}*{box-sizing:border-box}body{margin:0}header{background:white;border-bottom:1px solid #e0e9e4;padding:18px max(20px,calc((100vw - 1100px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.logo{font-weight:850;font-size:23px;color:#193d32}nav a{color:#275647;text-decoration:none;margin-left:15px;font-weight:600}.hero{background:linear-gradient(130deg,#193d32,#294e40);color:white;padding:75px 20px;text-align:center}.hero h1{font-size:clamp(34px,6vw,56px);margin:0 0 14px}.hero p{font-size:19px;max-width:620px;margin:0 auto 24px}.btn{border:0;border-radius:9px;padding:13px 19px;background:#f3b948;color:#18322d;font-weight:800;cursor:pointer;display:inline-block;text-decoration:none}.btn.secondary{background:#e3f2e9}.container{max-width:1100px;margin:auto;padding:42px 20px}h2{font-size:29px;margin:0 0 10px}.muted{color:#597168}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px;margin-top:24px}.tile,.panel{background:white;border:1px solid #dce9e2;border-radius:15px;padding:22px;box-shadow:0 3px 12px #153d2810}.tile{font-size:18px;font-weight:700}.tile span{display:block;font-size:30px;margin-bottom:10px}.panel{max-width:720px;margin:25px auto}label{display:block;font-weight:700;margin:16px 0 6px}input,select,textarea{width:100%;border:1px solid #bbd0c5;border-radius:8px;padding:12px;font:inherit}textarea{min-height:100px}footer{background:#193d32;color:white;text-align:center;padding:30px 15px;margin-top:30px}.notice{background:#fff6d9;border:1px solid #f0d18a;padding:13px;border-radius:9px;margin-top:18px}#result{margin-top:15px;font-weight:700}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #d79a17;outline-offset:2px}
 /* Stronger Around the Corner masthead */
@@ -623,6 +623,48 @@ async function loadJobRows(makeQuery){
   }
 }
 
+let comparisonDialog=null,comparisonEpoch=0;
+function closeQuoteComparison(){comparisonEpoch++;if(comparisonDialog){comparisonDialog.remove();comparisonDialog=null;}}
+async function compareJobQuotes(jobId,owner){
+ closeQuoteComparison();
+ const epoch=comparisonEpoch,dialog=document.createElement('dialog');comparisonDialog=dialog;
+ dialog.style.cssText='width:min(680px,94vw);max-height:85vh;overflow:auto;border:1px solid #dce9e2;border-radius:16px;padding:20px';
+ const heading=item('h2','Compare quotes'),summary=item('p','Loading quotes…'),results=document.createElement('div');
+ heading.id='atcCompareHeading';dialog.setAttribute('aria-labelledby',heading.id);summary.setAttribute('role','status');
+ const close=btn('Close',()=>closeQuoteComparison());dialog.append(heading,summary,results,close);
+ dialog.addEventListener('cancel',e=>{e.preventDefault();closeQuoteComparison()});document.body.append(dialog);dialog.showModal();
+ try{
+  const actor=await user();if(actor.id!==owner)throw Error('Account changed.');
+  const job=await db.from('atc_jobs').select('id,title,status').eq('id',jobId).eq('customer_id',owner).single();if(job.error)throw job.error;
+  const threads=await loadJobRows(()=>db.from('atc_threads').select('id,provider_id').eq('job_id',jobId).eq('customer_id',owner).order('id'));
+  const threadMap=new Map(threads.map(t=>[t.id,t])),rows=[],providers=new Map();
+  const ids=threads.map(t=>t.id),providerIds=[...new Set(threads.map(t=>t.provider_id))];
+  for(let i=0;i<ids.length;i+=50){if(epoch!==comparisonEpoch)return;rows.push(...await loadJobRows(()=>db.from('atc_conversation_quotes').select('id,thread_id,labour,materials,notes,status,created_at').in('thread_id',ids.slice(i,i+50)).order('id')));}
+  for(let i=0;i<providerIds.length;i+=50){if(epoch!==comparisonEpoch)return;const p=await db.from('atc_directory_listings').select('owner_id,business_name,verified_rating,verified_review_count,credential_verified').eq('published',true).in('owner_id',providerIds.slice(i,i+50));if(!p.error)for(const listing of p.data||[])providers.set(listing.owner_id,listing);}
+  if(epoch!==comparisonEpoch||(await user()).id!==owner||epoch!==comparisonEpoch)return;
+  heading.textContent='Quotes for '+job.data.title;
+  const pending=rows.filter(q=>q.status==='pending'),latestByThread=new Map();
+  for(const q of pending){const prior=latestByThread.get(q.thread_id);if(!prior||Date.parse(q.created_at)>Date.parse(prior.created_at)||(q.created_at===prior.created_at&&q.id>prior.id))latestByThread.set(q.thread_id,q);}
+  const total=q=>Math.round(Number(q.labour)*100)+Math.round(Number(q.materials)*100);
+  const shown=[...latestByThread.values()].sort((a,b)=>total(a)-total(b)||a.id.localeCompare(b.id));
+  const active=job.data.status==='open';
+  summary.textContent=active?(shown.length?shown.length+' provider quote(s), lowest total first. Showing the latest pending quote from each conversation. Prices in CAD.':'No pending conversation quotes yet. Check back after a provider responds.'):'This job is no longer open. Review previous quotes in Messages.';
+  if(!active)return;
+  const currency=new Intl.NumberFormat('en-CA',{style:'currency',currency:'CAD'});
+  for(const q of shown){
+   const provider=providers.get(threadMap.get(q.thread_id)?.provider_id);
+   const card=document.createElement('article');card.style.cssText='border:1px solid #dce9e2;border-radius:12px;padding:14px;margin:12px 0';
+   const price=item('h3',currency.format(total(q)/100)+' CAD');price.style.margin='0 0 8px';
+   card.append(item('strong',provider?.business_name||'Service provider'),price,item('p','Labour '+currency.format(Number(q.labour))+' · Materials '+currency.format(Number(q.materials))));
+   if(provider?.verified_review_count>0&&provider.verified_rating!=null)card.append(item('p',Number(provider.verified_rating).toFixed(1)+' / 5 · '+provider.verified_review_count+' verified review(s)'));else card.append(item('small','No verified rating available'));
+   if(provider?.credential_verified)card.append(item('p','Credentials verified'));
+   card.append(item('p',q.notes||'No additional notes'),item('small','Received '+new Date(q.created_at).toLocaleString()));
+   card.append(btn('Review quote & message',async()=>{try{if(epoch!==comparisonEpoch||(await user()).id!==owner||epoch!==comparisonEpoch)return;closeQuoteComparison();await window.atcOpenExistingThread(q.thread_id);el('atcQuoteDropdown').open=true;}catch(e){msg('Open Messages to review this quote.');}}));results.append(card);
+  }
+ }catch(e){if(epoch===comparisonEpoch)summary.textContent='Could not load quotes. Close and try again.';}
+}
+db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||event==='SIGNED_IN')closeQuoteComparison();});
+
 async function refresh(){try{const u=await user();msg('Loading jobs…');const [jobs,quotes]=await Promise.all([
   loadJobRows(()=>db.from('atc_jobs').select('*').order('created_at',{ascending:false}).order('id')),
   loadJobRows(()=>db.from('atc_quotes').select('*').order('id'))
@@ -638,7 +680,7 @@ async function refresh(){try{const u=await user();msg('Loading jobs…');const [
         const openCard=()=>{const ownQuote=quotes.find(q=>q.job_id===j.id&&q.provider_id===u.id);openProviderJob(j,ownQuote)};
         c.addEventListener('click',e=>{if(e.target.closest('button,a,input,textarea,select'))return;openCard()});
         c.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target===c){e.preventDefault();openCard()}});
-      }if(j.dimensions)c.append(item('p','Details: '+j.dimensions));loadJobCardPhotos(j.id,details);if(target==='liveOpen'){const own=quotes.find(q=>q.job_id===j.id&&q.provider_id===u.id);c.append(own?item('p','Your quote: '+money(own.labour)+' labour + '+money(own.materials)+' materials · '+own.status):btn('Quote',()=>window.atcOpenJobConversation(j.id)))}else{const qs=quotes.filter(q=>q.job_id===j.id);c.append(item('p',qs.length+' quote(s)'));for(const q of qs){const p=document.createElement('div');p.style.borderTop='1px solid #ddd';p.style.padding='8px 0';p.append(item('p',money(q.labour)+' labour + '+money(q.materials)+' materials · '+q.status));if(q.notes)p.append(item('p',q.notes));if(j.status==='open'&&q.status==='pending')p.append(btn('Accept quote',()=>accept(j,q)));c.append(p)}}el(target).append(c)}document.dispatchEvent(new Event('atc-jobs-refreshed'));msg('Online jobs updated.')}catch(e){msg('Could not load online jobs: '+e.message)}}
+      }if(j.dimensions)c.append(item('p','Details: '+j.dimensions));loadJobCardPhotos(j.id,details);if(target==='liveOpen'){const own=quotes.find(q=>q.job_id===j.id&&q.provider_id===u.id);c.append(own?item('p','Your quote: '+money(own.labour)+' labour + '+money(own.materials)+' materials · '+own.status):btn('Quote',()=>window.atcOpenJobConversation(j.id)))}else{c.append(btn('Compare provider quotes',()=>void compareJobQuotes(j.id,u.id)));const qs=quotes.filter(q=>q.job_id===j.id);if(qs.length)c.append(item('p',qs.length+' earlier quote(s)'));for(const q of qs){const p=document.createElement('div');p.style.borderTop='1px solid #ddd';p.style.padding='8px 0';p.append(item('p',money(q.labour)+' labour + '+money(q.materials)+' materials · '+q.status));if(q.notes)p.append(item('p',q.notes));if(j.status==='open'&&q.status==='pending')p.append(btn('Accept quote',()=>accept(j,q)));c.append(p)}}el(target).append(c)}document.dispatchEvent(new Event('atc-jobs-refreshed'));msg('Online jobs updated.')}catch(e){msg('Could not load online jobs: '+e.message)}}
 // V30: publish directly from the customer job form, rather than a second section.
 const jobForm=el('jobForm');
 jobForm.addEventListener('submit',event=>{
