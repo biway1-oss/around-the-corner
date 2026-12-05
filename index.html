@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
-<title>Around the Corner V112 | Good help is closer than you think.</title>
+<title>Around the Corner V113 | Good help is closer than you think.</title>
 <meta name="referrer" content="no-referrer"/>
 <script>
 (()=>{const params=new URLSearchParams(location.hash.slice(1));if(params.get('type')==='recovery'){document.documentElement.style.visibility='hidden';location.replace(new URL('./recovery.html',location.href).href+location.hash);}})();
@@ -736,6 +736,7 @@ async function publish(){
   button.disabled=true;button.textContent='Posting your job…';el('atcViewPostedJobs').hidden=true;
   const controls=Array.from(el('jobForm').querySelectorAll('input,select,textarea,button')).filter(e=>e!==button&&!e.disabled);
   controls.forEach(e=>e.disabled=true);
+  let savedJob=null;
   try{
     const u=await user();
     const title=el('jobTitle').value.trim(),description=el('description').value.trim(),category=el('category').value,location=readLocation('atcJob','area',100),area=location.label;
@@ -750,6 +751,7 @@ async function publish(){
     el('result').textContent='Posting your request…';
     const {data:job,error}=await db.from('atc_jobs').insert({customer_id:u.id,title,description,category,area,currency,country_code:location.country_code,region:location.region,town:location.town,dimensions,public_preview}).select('id').single();
     if(error)throw error;
+    savedJob=job.id;
     el('result').textContent=images.length?'Job posted. Attaching your photos…':'Job posted. Loading your jobs…';
     const r=await atcUploadJobPhotos(job.id,images,u);
     atcPendingPhotoRetry=r.failures.length?{jobId:job.id,ownerId:u.id,images:r.failures.map(f=>f.image)}:null;
@@ -763,10 +765,10 @@ async function publish(){
     atcShowPhotoResult(message,atcPendingPhotoRetry);
     el('atcViewPostedJobs').hidden=false;
     return message;
-  }catch(e){const message='Could not publish: '+e.message;atcShowPhotoResult(message,null);return message;}
+  }catch(e){const message=savedJob?'Your job was posted, but a follow-up step failed. Open your posted jobs to check it before submitting again.':'Could not confirm publication. Check your posted jobs before retrying. '+e.message;if(savedJob){el('jobForm').reset();updateJobRegions();el('jobPhotos').dispatchEvent(new Event('change'));}el('atcViewPostedJobs').hidden=false;atcShowPhotoResult(message,null);return message;}
   finally{controls.forEach(e=>e.disabled=false);button.disabled=false;button.textContent='Post job & request quotes';}
 }
-el('atcViewPostedJobs').onclick=()=>{const target=el('liveMarketplace');target.closest('details')?.setAttribute('open','');document.querySelector('[data-hub-target="liveMarketplace"]')?.click();target.scrollIntoView({behavior:'smooth',block:'start'});};
+el('atcViewPostedJobs').onclick=()=>{const target=el('liveMarketplace');for(let parent=target;parent;parent=parent.parentElement){if(parent.tagName==='DETAILS')parent.open=true;}const panel=target.closest('[data-hub-panel]');document.querySelector('[data-hub-target="'+(panel?.id||target.id)+'"]')?.click();target.scrollIntoView({behavior:'smooth',block:'start'});};
 async function accept(job,q){try{if(!confirm('Accept this quote? Other quotes will be declined.'))return;const {error}=await db.rpc('atc_accept_quote',{p_job_id:job.id,p_quote_id:q.id});if(error)throw error;msg('Quote accepted. Job is now booked.');document.dispatchEvent(new Event('atc-job-booked'));}catch(e){msg('Could not accept quote: '+e.message)}}
 async function loadJobCardPhotos(jobId,card,showAll=false){
   const epoch=jobBrowseEpoch,account=jobBrowseAccount;
