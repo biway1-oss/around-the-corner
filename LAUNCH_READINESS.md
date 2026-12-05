@@ -1,5 +1,5 @@
 # Around the Corner — launch readiness
-Updated 2026-12-05, V90. This is a testing checklist, not a launch approval.
+Updated 2026-12-05, V94. This is a testing checklist, not a launch approval.
 
 ## Verified so far
 - [x] Inline JavaScript syntax checks for V89 (26 sections).
@@ -30,5 +30,13 @@ Record version, test date, expected and actual result. Static checks, catalog in
 - [x] Confirmed Stripe connector targets Around the Corner sandbox, not live mode.
 - [x] Both simulation and Stripe reservation database functions require CAD, accepted quote, completed schedule and both parties' completion confirmations for new records.
 - [x] Verified existing per-quote duplicate guards and six commission arithmetic cases (including materials-only and cent rounding).
-- [ ] Map a test provider and complete a genuine sandbox checkout and webhook test. At audit time: zero mapped providers, completed bookings, reserved checkouts or paid sandbox records. No actual checkout was attempted.
+- [x] Mapped a test provider and completed a genuine CAD sandbox checkout and successful payment webhook reconciliation (V94).
 - [ ] Verify compromised-password protection warning and resolve before pilot.
+
+## V94 sandbox payment and refund evidence
+- [x] Customer completed hosted Stripe checkout for CAD $350 ($250 labour, $100 non-commissionable expenses); Stripe confirmed success and Supabase recorded payment confirmation.
+- [x] Stripe application fee was CAD $5, exactly 2% of labour. Destination-charge processing fee was CAD $13.25 in this test.
+- [x] Full sandbox refund succeeded; verified $350 refunded, $350 transfer reversed and $5 application fee refunded using Stripe read-back.
+- [ ] Implement and verify application-side refund status reconciliation; the current paid timestamp is historical and does not indicate whether a refund occurred.
+- [ ] Migrate to and test direct charges with connected-account fee responsibility, correct merchant identity and connected-account webhook reconciliation. Retest refunds, disputes, payouts and failure/replay handling before live payments.
+- [ ] Confirm tax and fee treatment before launch. All above activity was sandbox only; no real payments authorized.
