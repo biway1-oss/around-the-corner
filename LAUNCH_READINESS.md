@@ -1,5 +1,5 @@
 # Around the Corner — launch readiness
-Updated 2026-12-05, V101. This is a testing checklist, not a launch approval.
+Updated 2026-12-05, V102. This is a testing checklist, not a launch approval. Later verified evidence supersedes earlier historical pending items.
 
 ## Verified so far
 - [x] Inline JavaScript syntax checks for V89 (26 sections).
@@ -86,3 +86,10 @@ Record version, test date, expected and actual result. Static checks, catalog in
 ## V101.1 verified sandbox settlement
 - [x] Administrator account and authorization RPC verified; added direct admin refund shortcut and overview error recovery. User completed administrator review/approval in browser. Stripe confirms original $350 CAD charge partially refunded $200 CAD and original $5 CAD application fee refunded $4 CAD, leaving $1 commission. Database signed-webhook ledger matches $200; agreement marked reviewed and settled with $4 commission refund. No live money involved.
 - [ ] Verify repeat review/replay on the authenticated browser without duplicate refunds; production generalization, complete device/role tests, leaked-password protection, legal/policy and payout readiness remain launch gates. Fixed test fixture only.
+
+## V102 release candidate — private sandbox only
+- [x] Confirmed 34/34 public base tables have RLS enabled and both marketplace photo/portfolio buckets are private. Latest security advisor still reports leaked-password protection disabled.
+- [x] Read-only four-role database audit passed: customer/provider see only the expected payment and two refund agreement records for the test booking; outsider/admin cannot directly read participant records through the participant API; only designated admin passes authorization RPC; anonymous agreement reads and authenticated ledger/approval edits denied. Admin queue is served via separately authenticated, authorized server function.
+- [x] V102 administrator dashboard shows launch gates and a bounded read-only agreed-refund queue (50 pending, 20 settled); signed-in admin authorization checked server-side and frontend account-switch guards retained. Existing verified V100 settlement remains the only automated execution fixture. Other agreements require manual reconciliation; production/general sandbox execution NOT enabled.
+- [x] Deployed refund endpoint v2; mock tests passed for queue ordering and supported marker, settled readback, settled replay without writes, rejection of unsupported request IDs, denial to nonadmins before data access. All 26 frontend script sections parsed and six static guards passed. Earlier generalized-execution mock harness could not run; that code was NOT deployed.
+- [ ] Browser test V102 queue as admin, confirm settled $200 refund and $4 fee return; attempt read-only repeat verification; no duplicate payment mutation. Generalized execution, payout/onboarding and failure/refund/replay workflows, full account/device usability, compromised-password protection, backup/restore and professional review of policies and obligations are remaining gates. No public pilot, advertising or live payments approved.
