@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
-<title>Around the Corner V101 | Good help is closer than you think.</title>
+<title>Around the Corner V101.1 | Good help is closer than you think.</title>
 <meta name="referrer" content="no-referrer"/>
 <script>
 (()=>{const params=new URLSearchParams(location.hash.slice(1));if(params.get('type')==='recovery'){document.documentElement.style.visibility='hidden';location.replace(new URL('./recovery.html',location.href).href+location.hash);}})();
@@ -207,7 +207,7 @@ button.btn,a.btn{min-height:44px}input,select,textarea{font-size:16px}
 <section aria-label="My Dashboard" class="container" hidden="" id="myDashboard">
 <div class="panel" style="max-width:100%;margin:0">
 <p class="eyebrow" style="color:#16815f!important">Your account</p>
-<h2 id="dashboardTitle">My Dashboard</h2><p class="muted" id="dashboardWelcome"></p>
+<h2 id="dashboardTitle">My Dashboard</h2><p class="muted" id="dashboardWelcome"></p><div id="atcAdminShortcut" hidden style="margin:12px 0"><button id="atcAdminRefundShortcut" type="button" class="btn secondary">Administrator: open refund review</button><p class="muted">Private sandbox controls · V101.1</p></div><p id="atcAdminLinkStatus" role="status" aria-live="polite"></p>
 <details id="atcAdminDashboard" hidden style="margin:16px 0;padding:16px;border:1px solid #c5dbce;border-radius:14px"><summary style="font-weight:700;cursor:pointer;color:#193D32">Administrator Dashboard</summary><h3>Daily business briefing</h3><p class="muted">A quick snapshot of the last 24 hours, plus current issues needing attention. Financial figures are simulated CAD records, not real revenue.</p><div id="atcBriefing" class="v19-stats"></div><div id="atcBriefingActions"></div><p id="atcBriefingStatus" role="status" aria-live="polite"></p><button class="btn secondary" id="atcBriefingRefresh" type="button">Refresh briefing</button><button class="btn secondary" id="atcBriefingExport" type="button" disabled>Save briefing</button><h3>Marketplace overview</h3><p class="muted">Private management tools. Payments shown here are test records only.</p><button type="button" class="btn secondary" id="atcAdminRefresh">Refresh overview</button><p role="status" id="atcAdminStatus" aria-live="polite"></p><h3>Needs Your Attention</h3><p class="muted">Automatic checks highlight items that may need a human decision or investigation.</p><div id="atcAdminAttention"></div><details id="atcAdminRisk" style="margin:16px 0"><summary style="font-weight:700;cursor:pointer">Suspicious activity &amp; abuse monitoring</summary><p class="muted">These are activity patterns for human review, not proof of fraud. No automatic account suspension, penalty or refund is triggered by these flags.</p><div id="atcAdminRiskList"></div></details><h3>Automation health</h3><div id="atcAdminAutomation"></div><h3>Activity in the last 24 hours</h3><div class="v19-stats" id="atcAdminActivity"></div><h3>Marketplace totals</h3><div class="v19-stats" id="atcAdminStats"></div><details id="atcStripeReadiness" style="margin:16px 0"><summary style="font-weight:700;cursor:pointer">Stripe sandbox readiness</summary><p class="muted">Private read-only connection checks. No checkout, live charges or transfers are initiated here. Key values are never displayed.</p><button class="btn secondary" type="button" id="atcStripeCheck">Check sandbox connection</button><div id="atcStripeResults"></div><p id="atcStripeStatus" role="status"></p></details><details id="atcAdminRefundReview" style="margin:16px 0"><summary style="font-weight:700;cursor:pointer">Agreed sandbox refund — administrator review</summary><p class="notice">Private V100 test only. Review the existing two-party agreement before issuing the agreed test refund. No real payments or refunds can be processed.</p><button class="btn secondary" type="button" id="atcRefundReviewCheck">Review agreed refund</button><div id="atcRefundReviewResults"></div><button class="btn" type="button" id="atcRefundReviewExecute" disabled>Approve and process agreed sandbox refund</button><p id="atcRefundReviewStatus" role="status" aria-live="polite"></p></details><details id="atcAdminFinance" style="margin:16px 0"><summary style="font-weight:700;cursor:pointer">Financial reporting (test mode)</summary><p class="notice">Simulated CAD transactions only. Not actual revenue, bank balances, tax records or Stripe settlement data.</p><label for="atcFinancePeriod">Reporting period</label><select id="atcFinancePeriod"><option value="24h">Last 24 hours</option><option value="7d">Last 7 days</option><option value="30d" selected>Last 30 days</option><option value="all">All time</option></select><div class="v19-stats" id="atcFinanceTotals"></div><p id="atcFinanceStatus" role="status"></p><button class="btn secondary" id="atcFinanceRefresh" type="button">Refresh financial report</button><button class="btn secondary" id="atcFinanceExport" type="button" disabled>Export test summary (CSV)</button></details><details id="atcPromoPanel" style="margin:16px 0"><summary style="cursor:pointer;font-weight:700">Promotional coupon drafts</summary><p class="muted">Private drafts only. These codes cannot be redeemed and do not modify prices or payments. Proposed discounts apply only to the platform's labour commission, never materials.</p><form id="atcPromoForm"><label for="atcPromoTitle">Campaign name</label><input id="atcPromoTitle" maxlength="100" required placeholder="Founding providers"/><label for="atcPromoCode">Proposed coupon code</label><input id="atcPromoCode" minlength="3" maxlength="24" pattern="[A-Za-z0-9_\-]{3,24}" required placeholder="WELCOME"/><label for="atcPromoPct">Percentage off platform commission</label><input id="atcPromoPct" type="number" min="1" max="100" step="1" required/><label for="atcPromoLimit">Proposed maximum redemptions</label><input id="atcPromoLimit" type="number" min="1" max="10000" step="1" required/><button class="btn secondary" id="atcPromoSave" type="submit" disabled>Save private draft</button></form><div id="atcPromoList"></div><p id="atcPromoStatus" role="status"></p></details><h3>Pending provider verifications</h3><div id="atcAdminQueue"></div><h3>Support cases requiring review</h3><div id="atcAdminCases"></div></details>
 <label for="dashboardRole" style="display:block;margin:16px 0 8px;font-weight:700">I am using Around the Corner as a</label>
 <select id="dashboardRole" style="width:100%;max-width:380px;padding:12px;border:1px solid #bccfc4;border-radius:10px"><option value="customer">Customer</option><option value="provider">Local Service Provider</option></select>
@@ -1311,10 +1311,23 @@ async function reviewSandboxRefund(execute=false){
 el('atcRefundReviewCheck').onclick=()=>void reviewSandboxRefund();
 el('atcRefundReviewExecute').onclick=()=>{if(refundReviewReady&&confirm('Approve the mutually agreed $200 Stripe TEST refund and exact $4 commission adjustment? No real funds are involved.'))void reviewSandboxRefund(true);};
 el('atcAdminRefundReview').addEventListener('toggle',()=>{if(!el('atcAdminRefundReview').open)clearRefundReview();});
-function clearAdmin(){++adminEpoch;adminActor=null;clearRefundReview();el('atcAdminRefundReview').open=false;clearStripeReadiness();el('atcStripeReadiness').open=false;clearPromos();el('atcPromoPanel').open=false;clearBriefing();clearFinance();el('atcAdminFinance').open=false;const panel=el('atcAdminDashboard');panel.hidden=true;panel.open=false;el('atcAdminStats').replaceChildren();el('atcAdminQueue').replaceChildren();for(const id of ['atcAdminAttention','atcAdminAutomation','atcAdminActivity','atcAdminCases','atcAdminRiskList'])el(id).replaceChildren();el('atcAdminStatus').textContent='';}
+function clearAdmin(){++adminEpoch;adminActor=null;el('atcAdminShortcut').hidden=true;el('atcAdminLinkStatus').textContent='';clearRefundReview();el('atcAdminRefundReview').open=false;clearStripeReadiness();el('atcStripeReadiness').open=false;clearPromos();el('atcPromoPanel').open=false;clearBriefing();clearFinance();el('atcAdminFinance').open=false;const panel=el('atcAdminDashboard');panel.hidden=true;panel.open=false;el('atcAdminStats').replaceChildren();el('atcAdminQueue').replaceChildren();for(const id of ['atcAdminAttention','atcAdminAutomation','atcAdminActivity','atcAdminCases','atcAdminRiskList'])el(id).replaceChildren();el('atcAdminStatus').textContent='';}
+function openAdminRefundReview(){
+ if(!adminActor||el('atcAdminDashboard').hidden)return;
+ el('atcAdminDashboard').open=true;el('atcAdminRefundReview').open=true;
+ el('atcAdminRefundReview').scrollIntoView({block:'start'});
+}
+el('atcAdminRefundShortcut').onclick=openAdminRefundReview;
+window.addEventListener('hashchange',()=>{if(location.hash==='#atcAdminRefundReview')void checkAdmin();});
 async function checkAdmin(){
- clearAdmin();const epoch=adminEpoch;
- try{const u=await user();const {data,error}=await db.rpc('atc_is_marketplace_admin');if(epoch!==adminEpoch||error||data!==true)return;adminActor=u.id;el('atcAdminDashboard').hidden=false;}catch(e){/* Fail closed. */}
+ clearAdmin();const epoch=adminEpoch,deepLink=location.hash==='#atcAdminRefundReview';
+ try{
+  const u=await user();const {data,error}=await db.rpc('atc_is_marketplace_admin');
+  if(epoch!==adminEpoch)return;
+  if(error||data!==true){if(deepLink)el('atcAdminLinkStatus').textContent=error?'Administrator access could not be checked. Refresh and try again.':'This account does not have administrator access.';return;}
+  adminActor=u.id;el('atcAdminDashboard').hidden=false;el('atcAdminShortcut').hidden=false;
+  if(deepLink){el('atcAdminLinkStatus').textContent='Administrator access verified.';setTimeout(()=>{if(adminActor===u.id)openAdminRefundReview();},100);}
+ }catch(e){if(epoch===adminEpoch&&deepLink)el('atcAdminLinkStatus').textContent='Sign in with the administrator account, then open this link again.';}
 }
 async function refreshAdmin(){
  const epoch=++adminEpoch,actor=adminActor,status=el('atcAdminStatus'),stats=el('atcAdminStats'),queue=el('atcAdminQueue');
@@ -1377,7 +1390,17 @@ async function refreshAdmin(){
   }
   if(!queue.children.length)queue.append(item('p','No pending credential verification requests.'));
   status.textContent='Overview updated. No real payments are shown.';
- }catch(e){if(epoch===adminEpoch){clearAdmin();}}
+ }catch(e){
+  if(epoch!==adminEpoch)return;
+  // A failed dashboard data request is not itself proof of lost authorization.
+  try{
+   const u=await user();const result=await db.rpc('atc_is_marketplace_admin');
+   if(epoch!==adminEpoch)return;
+   if(u.id!==actor||result.error||result.data!==true){clearAdmin();return;}
+   stats.replaceChildren();queue.replaceChildren();for(const id of ['atcAdminAttention','atcAdminAutomation','atcAdminActivity','atcAdminCases','atcAdminRiskList'])el(id).replaceChildren();
+   status.textContent='Overview unavailable. Administrator access remains verified; other tools can still be opened.';
+  }catch{if(epoch===adminEpoch)clearAdmin();}
+ }
 }
 el('atcAdminDashboard').addEventListener('toggle',()=>{if(el('atcAdminDashboard').open&&adminActor)void refreshAdmin();});
 el('atcAdminRefresh').onclick=()=>void refreshAdmin();
