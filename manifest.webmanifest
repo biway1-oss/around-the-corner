@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Around the Corner",
+  "short_name": "Around the Corner",
+  "description": "Take a picture. Get a quote. Get it done.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6faf7",
+  "theme_color": "#193D32",
+  "icons": [
+    {
+      "src": "app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
