@@ -791,7 +791,7 @@ async function loadPayments(){
   const [payments,schedules,stripeRecords]=await Promise.all([
    loadJobRows(()=>db.from('atc_test_payments').select('quote_id,customer_id,provider_id,labour_cents,materials_cents,commission_bps,commission_cents,total_cents,created_at').or('customer_id.eq.'+actor.id+',provider_id.eq.'+actor.id).order('created_at',{ascending:false}).order('quote_id')),
    loadJobRows(()=>db.from('atc_job_schedules').select('quote_id,thread_id').eq('customer_id',actor.id).eq('status','completed').order('quote_id')),
-   loadJobRows(()=>db.from('atc_stripe_sandbox_payments').select('quote_id,customer_id,provider_id,total_cents,commission_cents,paid_at,failed_at').or('customer_id.eq.'+actor.id+',provider_id.eq.'+actor.id).order('quote_id')).catch(()=>null)
+   loadJobRows(()=>db.from('atc_stripe_sandbox_payments').select('quote_id,total_cents,commission_cents,paid_at').order('quote_id')).catch(()=>null)
   ]);
   const recorded=new Set(payments.map(p=>p.quote_id)),candidates=schedules.filter(q=>!recorded.has(q.quote_id)),quoteIds=[...new Set([...payments.map(p=>p.quote_id),...schedules.map(q=>q.quote_id),...(stripeRecords||[]).map(q=>q.quote_id)])],quotes=new Map(),threads=new Map(),jobs=new Map(),complete=new Set();
   for(let i=0;i<quoteIds.length;i+=50){
@@ -831,9 +831,9 @@ async function loadPayments(){
     const q=quotes.get(id),canStart=testRows.some(r=>r.quote_id===id);
     if(!q)continue;
     const card=document.createElement('article');card.className='tile';card.style.margin='8px 0';
-    card.append(item('h4',titleFor(id)),item('p','Sandbox total: '+paymentCurrency.format(Number(q.labour)+Number(q.materials))),item('p',record?.paid_at?'Stripe test payment confirmed by webhook':record?.failed_at?'Stripe test payment failed — administrator review required':record?'Stripe test checkout reserved or processing':'Ready for Stripe sandbox checkout'));
+    card.append(item('h4',titleFor(id)),item('p','Sandbox total: '+paymentCurrency.format(Number(q.labour)+Number(q.materials))),item('p',record?.paid_at?'Stripe test payment confirmed by webhook':record?'Stripe test checkout reserved or processing':'Ready for Stripe sandbox checkout'));
     if(record?.paid_at)card.append(item('p','Test platform commission: '+cents(record.commission_cents)));
-    if(canStart&&!record?.paid_at&&!record?.failed_at){
+    if(canStart&&!record?.paid_at){
      const checkout=btn('Open Stripe sandbox checkout',async()=>{
       if(checkout.disabled)return;checkout.disabled=true;
       try{
