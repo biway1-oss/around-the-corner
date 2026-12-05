@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
-<title>Around the Corner V68 | Good help is closer than you think.</title>
+<title>Around the Corner V69 | Good help is closer than you think.</title>
 <link rel="manifest" href="./manifest.webmanifest"/>
 <meta name="theme-color" content="#193D32"/>
 <style>
@@ -204,7 +204,7 @@ button.btn,a.btn{min-height:44px}input,select,textarea{font-size:16px}
 <div class="panel" style="max-width:100%;margin:0">
 <p class="eyebrow" style="color:#16815f!important">Your account</p>
 <h2 id="dashboardTitle">My Dashboard</h2><p class="muted" id="dashboardWelcome"></p>
-<details id="atcAdminDashboard" hidden style="margin:16px 0;padding:16px;border:1px solid #c5dbce;border-radius:14px"><summary style="font-weight:700;cursor:pointer;color:#193D32">Administrator Dashboard</summary><h3>Marketplace overview</h3><p class="muted">Private management tools. Payments shown here are test records only.</p><button type="button" class="btn secondary" id="atcAdminRefresh">Refresh overview</button><p role="status" id="atcAdminStatus" aria-live="polite"></p><h3>Needs Your Attention</h3><p class="muted">Automatic checks highlight items that may need a human decision or investigation.</p><div id="atcAdminAttention"></div><h3>Automation health</h3><div id="atcAdminAutomation"></div><h3>Activity in the last 24 hours</h3><div class="v19-stats" id="atcAdminActivity"></div><h3>Marketplace totals</h3><div class="v19-stats" id="atcAdminStats"></div><details id="atcAdminFinance" style="margin:16px 0"><summary style="font-weight:700;cursor:pointer">Financial reporting (test mode)</summary><p class="notice">Simulated CAD transactions only. Not actual revenue, bank balances, tax records or Stripe settlement data.</p><label for="atcFinancePeriod">Reporting period</label><select id="atcFinancePeriod"><option value="24h">Last 24 hours</option><option value="7d">Last 7 days</option><option value="30d" selected>Last 30 days</option><option value="all">All time</option></select><div class="v19-stats" id="atcFinanceTotals"></div><p id="atcFinanceStatus" role="status"></p><button class="btn secondary" id="atcFinanceRefresh" type="button">Refresh financial report</button><button class="btn secondary" id="atcFinanceExport" type="button" disabled>Export test summary (CSV)</button></details><h3>Pending provider verifications</h3><div id="atcAdminQueue"></div><h3>Support cases requiring review</h3><div id="atcAdminCases"></div></details>
+<details id="atcAdminDashboard" hidden style="margin:16px 0;padding:16px;border:1px solid #c5dbce;border-radius:14px"><summary style="font-weight:700;cursor:pointer;color:#193D32">Administrator Dashboard</summary><h3>Marketplace overview</h3><p class="muted">Private management tools. Payments shown here are test records only.</p><button type="button" class="btn secondary" id="atcAdminRefresh">Refresh overview</button><p role="status" id="atcAdminStatus" aria-live="polite"></p><h3>Needs Your Attention</h3><p class="muted">Automatic checks highlight items that may need a human decision or investigation.</p><div id="atcAdminAttention"></div><details id="atcAdminRisk" style="margin:16px 0"><summary style="font-weight:700;cursor:pointer">Suspicious activity &amp; abuse monitoring</summary><p class="muted">These are activity patterns for human review, not proof of fraud. No automatic account suspension, penalty or refund is triggered by these flags.</p><div id="atcAdminRiskList"></div></details><h3>Automation health</h3><div id="atcAdminAutomation"></div><h3>Activity in the last 24 hours</h3><div class="v19-stats" id="atcAdminActivity"></div><h3>Marketplace totals</h3><div class="v19-stats" id="atcAdminStats"></div><details id="atcAdminFinance" style="margin:16px 0"><summary style="font-weight:700;cursor:pointer">Financial reporting (test mode)</summary><p class="notice">Simulated CAD transactions only. Not actual revenue, bank balances, tax records or Stripe settlement data.</p><label for="atcFinancePeriod">Reporting period</label><select id="atcFinancePeriod"><option value="24h">Last 24 hours</option><option value="7d">Last 7 days</option><option value="30d" selected>Last 30 days</option><option value="all">All time</option></select><div class="v19-stats" id="atcFinanceTotals"></div><p id="atcFinanceStatus" role="status"></p><button class="btn secondary" id="atcFinanceRefresh" type="button">Refresh financial report</button><button class="btn secondary" id="atcFinanceExport" type="button" disabled>Export test summary (CSV)</button></details><h3>Pending provider verifications</h3><div id="atcAdminQueue"></div><h3>Support cases requiring review</h3><div id="atcAdminCases"></div></details>
 <label for="dashboardRole" style="display:block;margin:16px 0 8px;font-weight:700">I am using Around the Corner as a</label>
 <select id="dashboardRole" style="width:100%;max-width:380px;padding:12px;border:1px solid #bccfc4;border-radius:10px"><option value="customer">Customer</option><option value="provider">Local Service Provider</option></select>
 <p class="muted" style="margin:12px 0">Switch between views anytime. Your choice is saved on this device for your signed-in account.</p>
@@ -946,14 +946,14 @@ el('atcFinanceExport').onclick=async()=>{
  const blob=new Blob([rows.map(row=>row.join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='ATC-SIMULATED-financial-summary-'+period+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
  }catch(e){if(epoch===financeEpoch)el('atcFinanceStatus').textContent='Export failed. Refresh and retry.';}
 };
-function clearAdmin(){++adminEpoch;adminActor=null;clearFinance();el('atcAdminFinance').open=false;const panel=el('atcAdminDashboard');panel.hidden=true;panel.open=false;el('atcAdminStats').replaceChildren();el('atcAdminQueue').replaceChildren();for(const id of ['atcAdminAttention','atcAdminAutomation','atcAdminActivity','atcAdminCases'])el(id).replaceChildren();el('atcAdminStatus').textContent='';}
+function clearAdmin(){++adminEpoch;adminActor=null;clearFinance();el('atcAdminFinance').open=false;const panel=el('atcAdminDashboard');panel.hidden=true;panel.open=false;el('atcAdminStats').replaceChildren();el('atcAdminQueue').replaceChildren();for(const id of ['atcAdminAttention','atcAdminAutomation','atcAdminActivity','atcAdminCases','atcAdminRiskList'])el(id).replaceChildren();el('atcAdminStatus').textContent='';}
 async function checkAdmin(){
  clearAdmin();const epoch=adminEpoch;
  try{const u=await user();const {data,error}=await db.rpc('atc_is_marketplace_admin');if(epoch!==adminEpoch||error||data!==true)return;adminActor=u.id;el('atcAdminDashboard').hidden=false;}catch(e){/* Fail closed. */}
 }
 async function refreshAdmin(){
  const epoch=++adminEpoch,actor=adminActor,status=el('atcAdminStatus'),stats=el('atcAdminStats'),queue=el('atcAdminQueue');
- stats.replaceChildren();queue.replaceChildren();for(const id of ['atcAdminAttention','atcAdminAutomation','atcAdminActivity','atcAdminCases'])el(id).replaceChildren();status.textContent='Loading marketplace overview…';
+ stats.replaceChildren();queue.replaceChildren();for(const id of ['atcAdminAttention','atcAdminAutomation','atcAdminActivity','atcAdminCases','atcAdminRiskList'])el(id).replaceChildren();status.textContent='Loading marketplace overview…';
  try{
   const u=await user();if(!actor||u.id!==actor)throw Error('Administrator session changed.');
   const {data,error}=await db.rpc('atc_admin_snapshot');if(epoch!==adminEpoch)return;if(error)throw error;
@@ -976,6 +976,21 @@ async function refreshAdmin(){
      const b=btn(label,async()=>{if(epoch!==adminEpoch)return;const note=response.value.trim();if(next==='resolved'&&note.length<10){feedback.textContent='Enter a resolution of at least 10 characters.';return;}if(!confirm(label+'? This does not issue a refund or penalty.'))return;buttons.forEach(x=>x.disabled=true);try{if((await user()).id!==actor||epoch!==adminEpoch)return;const q=await db.from('atc_support_cases').update({status:next,response:note}).eq('id',c.id).eq('status',c.status).select('id').single();if(q.error)throw q.error;if(epoch===adminEpoch)await refreshAdmin();}catch(e){if(epoch===adminEpoch){feedback.textContent='Could not update case. Refresh and try again.';buttons.forEach(x=>x.disabled=false);}}});buttons.push(b);card.append(b);
     }card.append(feedback);caseRoot.append(card);
    }
+  }
+  const riskRoot=el('atcAdminRiskList');
+  const riskResult=await db.rpc('atc_admin_risk_snapshot');
+  if(epoch!==adminEpoch)return;
+  if(riskResult.error||!Array.isArray(riskResult.data?.signals)){
+   riskRoot.append(item('p','Activity monitoring unavailable. Refresh to retry.'));
+   attention.querySelectorAll('p').forEach(p=>{if(p.textContent==='No issues flagged by these checks.')p.remove();});attention.append(item('p','Activity monitoring needs a connection check.'));
+  }else{
+   const risk=riskResult.data;
+   const labels={job_burst:'Unusually frequent job posts',quote_burst:'Unusually frequent quote submissions',repeat_complaints:'Multiple unresolved reports from distinct accounts'};
+   riskRoot.append(item('p',risk.total+' activity flag(s) · Checked '+new Date(risk.generated_at).toLocaleString()));
+   if(risk.total>0){attention.querySelectorAll('p').forEach(p=>{if(p.textContent==='No issues flagged by these checks.')p.remove();});attention.append(item('p','Activity flags requiring review: '+risk.total));}
+   for(const signal of risk.signals){const card=document.createElement('article');card.className='tile';card.style.margin='8px 0';card.append(item('h4',labels[signal.kind]||'Activity pattern'),item('p',signal.events+' events in '+signal.period),item('small','Account reference: '+signal.account_id));riskRoot.append(card);}
+   if(risk.total>risk.signals.length)riskRoot.append(item('p','Showing the first '+risk.signals.length+' flags.'));
+   if(!risk.total)riskRoot.append(item('p','No activity patterns flagged by these checks.'));
   }
   const tasks=data.automation_health||[];
   for(const [name,label,minutes] of [['atc-expire-open-jobs','Automatic job expiry',45],['atc-v15-job-reminders','Job reminders',150]]){
