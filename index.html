@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
-<title>Around the Corner V81 | Good help is closer than you think.</title>
+<title>Around the Corner V82 | Good help is closer than you think.</title>
 <meta name="referrer" content="no-referrer"/>
 <script>
 (()=>{const params=new URLSearchParams(location.hash.slice(1));if(params.get('type')==='recovery'){document.documentElement.style.visibility='hidden';location.replace(new URL('./recovery.html',location.href).href+location.hash);}})();
@@ -573,6 +573,7 @@ async function prepareJobPhoto(file){
     return blob;
   } finally {release();}
 }
+window.atcPrepareJobPhoto=prepareJobPhoto;
 async function atcUploadJobPhotos(jobId,images,u){
   const failures=[];let uploaded=0;
   for(let i=0;i<images.length;i++){
@@ -1424,7 +1425,7 @@ import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2
 const db=createClient('https://tbcbaxvwfdcaspmejgql.supabase.co','sb_publishable_rGTKiec5qEKL5AyvvCjQOA_LFirjIkH');
 const $=id=>document.getElementById(id),status=t=>$('v11Status').textContent=t;
 let me=null,active=null,threads=[],jobs=new Map(),unread=new Map(),sessionEpoch=0,refreshEpoch=0,threadEpoch=0,authAccount=null;
-function resetInbox(){sessionEpoch++;refreshEpoch++;threadEpoch++;me=null;active=null;threads=[];jobs=new Map();unread=new Map();currentQuoteCurrency=null;$('v11Threads').replaceChildren();$('v11Messages').replaceChildren();$('v12Quotes').replaceChildren();$('v11Heading').textContent='Select a conversation';$('v11Body').value='';$('v11Send').disabled=true;$('v12QuoteForm').hidden=true;$('atcQuoteDropdown').open=false;$('atcPhotoDropdown').open=false;$('v12Unread').textContent='';$('atcQuoteCount').textContent='';resetQuoteDraft();}
+function resetInbox(){sessionEpoch++;refreshEpoch++;threadEpoch++;window.atcV13?.clearThread();me=null;active=null;threads=[];jobs=new Map();unread=new Map();currentQuoteCurrency=null;$('v11Threads').replaceChildren();$('v11Messages').replaceChildren();$('v12Quotes').replaceChildren();$('v11Heading').textContent='Select a conversation';$('v11Body').value='';$('v11Send').disabled=true;$('v12QuoteForm').hidden=true;$('atcQuoteDropdown').open=false;$('atcPhotoDropdown').open=false;$('v12Unread').textContent='';$('atcQuoteCount').textContent='';resetQuoteDraft();}
 function sameSession(epoch,actor){return epoch===sessionEpoch&&me?.id===actor;}
 const node=(tag,value)=>{const n=document.createElement(tag);n.textContent=value;return n};
 async function current(){const epoch=sessionEpoch,{data,error}=await db.auth.getUser();if(epoch!==sessionEpoch)throw Error('Account changed.');if(error||!data.user)throw Error('Please sign in above first.');if(authAccount&&authAccount!==data.user.id)throw Error('Account changed.');authAccount=data.user.id;me=data.user;return me;}
@@ -1437,7 +1438,7 @@ async function refresh(preferredThread){
  threads=nextThreads;jobs=nextJobs;await countUnread();if(seq!==refreshEpoch||!sameSession(epoch,actor))return false;renderThreads();
  if(typeof preferredThread==='string')return await openThread(preferredThread);
  if(active&&threads.some(t=>t.id===active))return await openThread(active);
- active=null;threadEpoch++;currentQuoteCurrency=null;$('v11Heading').textContent='Select a conversation';$('v11Messages').textContent='Choose a conversation to read messages.';$('v12Quotes').replaceChildren();$('v11Body').value='';$('v11Send').disabled=true;$('v12QuoteForm').hidden=true;resetQuoteDraft();status('Inbox refreshed.');return true;
+ active=null;threadEpoch++;window.atcV13?.clearThread();currentQuoteCurrency=null;$('v11Heading').textContent='Select a conversation';$('v11Messages').textContent='Choose a conversation to read messages.';$('v12Quotes').replaceChildren();$('v11Body').value='';$('v11Send').disabled=true;$('v12QuoteForm').hidden=true;resetQuoteDraft();status('Inbox refreshed.');return true;
  }catch(e){if(seq===refreshEpoch&&epoch===sessionEpoch){resetInbox();status('Could not load conversations: '+e.message);}return false;}
 }
 async function countUnread(){const epoch=sessionEpoch,actor=me?.id,rows=[...threads],counts=new Map();if(!actor)return;for(const t of rows){if(!sameSession(epoch,actor))return;const r=await db.from('atc_messages').select('id',{count:'exact',head:true}).eq('thread_id',t.id).neq('sender_id',actor).is('read_at',null);if(!r.error)counts.set(t.id,r.count||0);}if(!sameSession(epoch,actor))return;unread=counts;const total=[...unread.values()].reduce((a,b)=>a+b,0);$('v12Unread').textContent=total?total+' unread message(s) across your conversations':'No unread messages';}
@@ -1471,7 +1472,7 @@ function resetQuoteDraft(){
 }
 labourInput.addEventListener('input',updateQuoteTotal);
 materialsInput.addEventListener('input',updateQuoteTotal);
-async function openThread(id){const seq=++threadEpoch,epoch=sessionEpoch;try{const actor=(await current()).id;if(seq!==threadEpoch||!sameSession(epoch,actor))return false;const t=threads.find(x=>x.id===id);if(!t)throw Error('Conversation not found');if(active!==id){currentQuoteCurrency=null;$('atcPhotoDropdown').open=false;$('atcQuoteDropdown').open=false;$('atcQuoteCount').textContent='';$('v11Body').value='';resetQuoteDraft();$('v12QuoteForm').hidden=true;$('v11Send').disabled=true;}active=id;const job=jobs.get(t.job_id);$('v11Heading').textContent=job?.title||'Job conversation';const r=await db.from('atc_messages').select('id,sender_id,body,created_at').eq('thread_id',id).order('created_at',{ascending:true}).limit(200);if(r.error)throw r.error;if(active!==id||seq!==threadEpoch||!sameSession(epoch,actor))return false;const box=$('v11Messages');box.replaceChildren();if(!r.data.length)box.append(node('p','No messages yet. Start the conversation below.'));for(const m of r.data){const bubble=node('div',m.body);bubble.className='v11-bubble'+(m.sender_id===me.id?' mine':'');const stamp=node('small',(m.sender_id===me.id?'You':'Other participant')+' · '+new Date(m.created_at).toLocaleString());bubble.append(stamp);box.append(bubble);}box.scrollTop=box.scrollHeight;$('v11Send').disabled=false;await db.rpc('atc_mark_thread_read',{p_thread:id});await countUnread();if(active!==id||seq!==threadEpoch||!sameSession(epoch,actor))return false;renderThreads();await showQuotes();if(active!==id||seq!==threadEpoch||!sameSession(epoch,actor))return false;await window.atcV13?.showThread(id);if(active!==id||seq!==threadEpoch||!sameSession(epoch,actor))return false;status('Conversation loaded.');return true;}catch(e){if(epoch===sessionEpoch&&seq===threadEpoch)status('Could not open conversation: '+e.message);return false;}}
+async function openThread(id){const seq=++threadEpoch,epoch=sessionEpoch;try{const actor=(await current()).id;if(seq!==threadEpoch||!sameSession(epoch,actor))return false;const t=threads.find(x=>x.id===id);if(!t)throw Error('Conversation not found');if(active!==id){window.atcV13?.clearThread();$('v11Messages').textContent='Loading conversation…';$('v12Quotes').replaceChildren();currentQuoteCurrency=null;$('atcPhotoDropdown').open=false;$('atcQuoteDropdown').open=false;$('atcQuoteCount').textContent='';$('v11Body').value='';resetQuoteDraft();$('v12QuoteForm').hidden=true;$('v11Send').disabled=true;}active=id;const job=jobs.get(t.job_id);$('v11Heading').textContent=job?.title||'Job conversation';const r=await db.from('atc_messages').select('id,sender_id,body,created_at').eq('thread_id',id).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(200);if(r.error)throw r.error;if(active!==id||seq!==threadEpoch||!sameSession(epoch,actor))return false;const box=$('v11Messages');box.replaceChildren();if(!r.data.length)box.append(node('p','No messages yet. Start the conversation below.'));if(r.data.length===200)box.append(node('p','Showing the latest 200 messages. Older messages are retained.'));for(const m of [...r.data].reverse()){const bubble=node('div',m.body);bubble.className='v11-bubble'+(m.sender_id===me.id?' mine':'');const stamp=node('small',(m.sender_id===me.id?'You':'Other participant')+' · '+new Date(m.created_at).toLocaleString());bubble.append(stamp);box.append(bubble);}box.scrollTop=box.scrollHeight;$('v11Send').disabled=false;await db.rpc('atc_mark_thread_read',{p_thread:id});await countUnread();if(active!==id||seq!==threadEpoch||!sameSession(epoch,actor))return false;renderThreads();await showQuotes();if(active!==id||seq!==threadEpoch||!sameSession(epoch,actor))return false;await window.atcV13?.showThread(id);if(active!==id||seq!==threadEpoch||!sameSession(epoch,actor))return false;status('Conversation loaded.');return true;}catch(e){if(epoch===sessionEpoch&&seq===threadEpoch)status('Could not open conversation: '+e.message);return false;}}
 async function showQuotes(){const epoch=sessionEpoch,actor=me?.id,seq=threadEpoch;const box=$('v12Quotes');box.replaceChildren();const t=threads.find(x=>x.id===active);if(!t)return;$('v12QuoteForm').hidden=true;const r=await db.from('atc_conversation_quotes').select('id,labour,materials,notes,status,created_at,currency').eq('thread_id',active).order('created_at',{ascending:false});if(active!==t.id||seq!==threadEpoch||!sameSession(epoch,actor))return;if(r.error){box.textContent='Quotes could not be loaded. Refresh the inbox to try again.';return;}const jobState=await db.from('atc_jobs').select('status,currency,expires_at').eq('id',t.job_id).maybeSingle();if(active!==t.id||seq!==threadEpoch||!sameSession(epoch,actor))return;currentQuoteCurrency=jobState.error?null:jobState.data?.currency||null;$('atcQuoteCurrencyLabel').textContent=currentQuoteCurrency?'Currency: '+currentQuoteCurrency:'Currency unavailable';updateQuoteTotal();const isOpen=!!currentQuoteCurrency&&jobState.data?.status==='open'&&new Date(jobState.data.expires_at).getTime()>Date.now();const pending=r.data.filter(q=>q.status==='pending').length;$('atcQuoteCount').textContent=pending?' · '+pending+' pending':r.data.length?' · '+r.data.length+' quote(s)':'';$('v12QuoteForm').hidden=me.id!==t.provider_id||!isOpen;if(!isOpen)box.append(node('p','This job is no longer available for new quotes, or its status could not be verified.'));for(const q of r.data){const card=node('div','');card.style='border:1px solid #d8e5dc;padding:12px;border-radius:10px;margin:8px 0;white-space:pre-wrap';const heading=node('strong','Quote · '+q.status.charAt(0).toUpperCase()+q.status.slice(1));const breakdown=node('p','Labour: '+formatQuoteAmount(q.labour,q.currency)+'\nMaterials: '+formatQuoteAmount(q.materials,q.currency));const total=node('strong','Total: '+formatQuoteAmount(Number(q.labour)+Number(q.materials),q.currency));card.append(heading,breakdown,total,node('p',q.notes||'No additional notes'));if(isOpen&&q.status==='pending'&&me.id===t.customer_id){for(const [label,accept] of [['Accept quote',true],['Decline quote',false]]){const b=node('button',label);b.type='button';b.className='btn secondary';b.style.marginRight='8px';b.onclick=async()=>{if(quoteDecisionBusy||active!==t.id||!sameSession(epoch,actor))return;if(!confirm(accept?'Accept this quote for '+formatQuoteAmount(Number(q.labour)+Number(q.materials),q.currency)+'? The job will be booked and competing quotes declined. No money is charged now.':'Decline this quote?'))return;quoteDecisionBusy=true;b.disabled=true;try{if((await current()).id!==actor||active!==t.id||!sameSession(epoch,actor))return;const x=await db.rpc('atc_decide_quote',{p_quote:q.id,p_accept:accept});if(x.error)throw x.error;if(sameSession(epoch,actor)&&active===t.id){await showQuotes();status(accept?'Quote accepted. Job booked.':'Quote declined.');}if(accept&&sameSession(epoch,actor))document.dispatchEvent(new Event('atc-job-booked'));}catch(e){if(sameSession(epoch,actor)&&active===t.id)status('Could not update quote: '+e.message);}finally{quoteDecisionBusy=false;b.disabled=false;}};card.append(b);}}box.append(card);}}
 $('v12SendQuote').onclick=async()=>{
  const button=$('v12SendQuote'),threadId=active,currencyCode=currentQuoteCurrency,actor=me?.id,epoch=sessionEpoch;
@@ -1540,41 +1541,63 @@ const db=createClient('https://tbcbaxvwfdcaspmejgql.supabase.co','sb_publishable
 const el=id=>document.getElementById(id),notice=t=>el('v13Status').textContent=t;
 async function user(){const r=await db.auth.getUser();if(!r.data?.user)throw Error('Sign in first');return r.data.user;}
 function photoCard(photo,url,refresh){const c=document.createElement('div');c.className='v13-photo';const im=document.createElement('img');im.src=url;im.alt=photo.caption||'Uploaded work photo';c.append(im);const text=document.createElement('small');text.textContent=photo.caption||'Photo';c.append(text);const b=document.createElement('button');b.type='button';b.textContent='Delete my photo';b.className='btn secondary';b.onclick=async()=>{const u=await user();if(u.id!==photo.owner_id)return;if(!confirm('Delete this photo?'))return;const a=await db.storage.from('atc-photos').remove([photo.object_path]);if(a.error){notice(a.error.message);return;}const d=await db.from('atc_photos').delete().eq('id',photo.id);if(d.error)notice(d.error.message);else await refresh();};user().then(u=>{if(u.id===photo.owner_id)c.append(b)}).catch(()=>{});return c;}
-async function render(kind,target,container){const box=el(container);box.replaceChildren();const r=await db.from('atc_photos').select('*').eq('kind',kind).eq('target_id',target).order('created_at',{ascending:false});if(r.error)throw r.error;for(const p of r.data){const link=await db.storage.from('atc-photos').createSignedUrl(p.object_path,300);if(link.error){const warning=document.createElement("small");warning.textContent="Photo access error: "+link.error.message;box.append(warning);continue;}box.append(photoCard(p,link.data.signedUrl,()=>render(kind,target,container)));}if(!r.data.length)box.textContent='No photos yet.';}
+const photoRenderVersions=new Map();
+let selectedThread=null,photoAccount=null,photoSessionEpoch=0,threadPhotoEpoch=0,threadUploadBusy=false;
+function clearThreadPhotos(){selectedThread=null;threadPhotoEpoch++;photoRenderVersions.set('v13ThreadPhotos',(photoRenderVersions.get('v13ThreadPhotos')||0)+1);el('v13ThreadPhotos').replaceChildren();el('v13ThreadFile').value='';el('v13ThreadCaption').value='';el('v13ThreadUpload').disabled=true;notice('');}
+async function render(kind,target,container){
+ const box=el(container),seq=(photoRenderVersions.get(container)||0)+1,epoch=photoSessionEpoch;
+ if(kind==='thread'&&selectedThread!==target)return;
+ photoRenderVersions.set(container,seq);box.replaceChildren();
+ const valid=()=>photoRenderVersions.get(container)===seq&&photoSessionEpoch===epoch&&(kind!=='thread'||selectedThread===target);
+ try{
+  const r=await db.from('atc_photos').select('*').eq('kind',kind).eq('target_id',target).order('created_at',{ascending:false});
+  if(!valid())return;if(r.error)throw r.error;
+  const fragment=document.createDocumentFragment();
+  for(const p of r.data){
+   const link=await db.storage.from('atc-photos').createSignedUrl(p.object_path,300);
+   if(!valid())return;
+   if(link.error){const warning=document.createElement('small');warning.textContent='Photo access unavailable.';fragment.append(warning);continue;}
+   fragment.append(photoCard(p,link.data.signedUrl,()=>valid()?render(kind,target,container):undefined));
+  }
+  if(!valid())return;if(!r.data.length)box.textContent='No photos yet.';else box.replaceChildren(fragment);
+ }catch(e){if(valid())box.textContent='Photos could not be loaded. Refresh to try again.';}
+}
 async function upload(kind,target,fileId,captionId,publicId,container){
   let storedPath=null;
+  const epoch=photoSessionEpoch,threadEpoch=threadPhotoEpoch,file=el(fileId).files[0],caption=el(captionId).value.trim(),isPublic=publicId?el(publicId).checked:false;
+  const valid=()=>epoch===photoSessionEpoch&&(kind!=='thread'||(selectedThread===target&&threadPhotoEpoch===threadEpoch));
   try{
     const u=await user();
-    const file=el(fileId).files[0];
+    if(!valid())return;
     if(!file)throw Error('Choose a photo first');
     if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('JPEG, PNG or WebP only');
-    const blob=await prepareJobPhoto(file);
+    const blob=await window.atcPrepareJobPhoto(file);
+    if(!valid()||(await user()).id!==u.id||!valid())return;
     const id=crypto.randomUUID();
     const path=`${u.id}/${id}.jpg`;
     notice('Uploading photo to storage…');
     const saved=await db.storage.from('atc-photos').upload(path,blob,{contentType:'image/jpeg',upsert:false});
     if(saved.error)throw Error('Storage upload: '+saved.error.message+(/row-level security/i.test(saved.error.message)?' — run the V37 Storage SQL fix in Supabase.':''));
     storedPath=path;
-    const record={id,owner_id:u.id,kind,target_id:target,object_path:path,caption:el(captionId).value.trim(),is_public:publicId?el(publicId).checked:false};
+    if(!valid()||(await user()).id!==u.id||!valid())throw Error('Conversation or account changed during upload.');
+    const record={id,owner_id:u.id,kind,target_id:target,object_path:path,caption,is_public:isPublic};
     const linked=await db.from('atc_photos').insert(record);
     if(linked.error)throw Error('Photo database link: '+linked.error.message);
     storedPath=null;
-    el(fileId).value='';
-    notice('Photo saved and linked successfully.');
-    await render(kind,target,container);
+    if(valid()){if(el(fileId).files[0]===file)el(fileId).value='';notice('Photo saved and linked successfully.');await render(kind,target,container);}
   }catch(e){
     if(storedPath){const cleanup=await db.storage.from('atc-photos').remove([storedPath]);if(cleanup.error)console.warn('Photo cleanup failed',cleanup.error);}
-    notice('Photo upload failed: '+e.message);
+    if(valid())notice('Photo upload failed: '+e.message);
   }
 }
 async function portfolio(){try{const u=await user();await render('portfolio',u.id,'v13PortfolioList');}catch(e){notice(e.message)}}
 el('v13PortfolioUpload').onclick=async()=>{const u=await user();await upload('portfolio',u.id,'v13PortfolioFile','v13PortfolioCaption','v13PortfolioPublic','v13PortfolioList')};
 el('v13JobUpload').onclick=()=>upload('job',el('v13JobId').value.trim(),'v13JobFile','v13JobCaption',null,'v13JobList');
 el('v13JobView').onclick=async()=>{try{await user();await render('job',el('v13JobId').value.trim(),'v13JobList')}catch(e){notice(e.message)}};
-let selectedThread=null;
-window.atcV13={showThread:async id=>{selectedThread=id;try{await render('thread',id,'v13ThreadPhotos')}catch(e){notice(e.message)}}};
-el('v13ThreadUpload').onclick=async()=>{if(!selectedThread){notice('Open a conversation first.');return;}await upload('thread',selectedThread,'v13ThreadFile','v13ThreadCaption',null,'v13ThreadPhotos')};
-db.auth.onAuthStateChange(()=>setTimeout(portfolio,200));portfolio();
+window.atcV13={clearThread:clearThreadPhotos,showThread:async id=>{if(selectedThread!==id){clearThreadPhotos();selectedThread=id;}el('v13ThreadUpload').disabled=threadUploadBusy;await render('thread',id,'v13ThreadPhotos');}};
+el('v13ThreadUpload').onclick=async()=>{if(!selectedThread||threadUploadBusy)return;threadUploadBusy=true;el('v13ThreadUpload').disabled=true;try{await upload('thread',selectedThread,'v13ThreadFile','v13ThreadCaption',null,'v13ThreadPhotos');}finally{threadUploadBusy=false;el('v13ThreadUpload').disabled=!selectedThread;}};
+clearThreadPhotos();
+db.auth.onAuthStateChange((event,session)=>{const next=session?.user?.id||null;if(event==='SIGNED_OUT'||next!==photoAccount){photoAccount=next;photoSessionEpoch++;clearThreadPhotos();for(const id of ['v13PortfolioList','v13JobList'])el(id).replaceChildren();if(next)setTimeout(portfolio,200);}});
 </script>
 <style>
 #v14Scheduler{margin:24px auto;max-width:1100px}.v14-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}.v14-job{padding:15px;border:1px solid #d6e6de;border-radius:12px;background:white;margin:10px 0}.v14-job label{display:block;margin:9px 0}.v14-job input{max-width:100%;padding:9px}.v14-job button{margin:5px 5px 5px 0}.v14-alert{border-left:4px solid #d28d21;padding:12px;background:#fff8e9}
