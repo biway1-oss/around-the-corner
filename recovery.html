@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>Reset password | Around the Corner</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f5f8f5;color:#193d32;font:16px system-ui,sans-serif}main{max-width:500px;margin:8vh auto;padding:20px}section{background:#fff;border:1px solid #dce9e2;padding:24px;border-radius:16px}h1{font-size:27px;margin:8px 0}p{line-height:1.55}label{display:block;font-weight:650;margin:16px 0}input{display:block;width:100%;margin-top:6px;padding:12px;border:1px solid #bbd0c5;border-radius:8px;font:inherit}button{font:inherit;font-weight:700;background:#193d32;color:#fff;border:0;border-radius:8px;padding:13px 16px;width:100%;cursor:pointer}button:disabled{opacity:.55;cursor:default}a{color:#193d32}a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #d79a17;outline-offset:2px}[hidden]{display:none!important}#status{overflow-wrap:anywhere}
+</style></head><body><main><section><p><strong>Around the Corner</strong></p><h1>Choose a new password</h1><p id="status" role="status" aria-live="polite">Checking your recovery link…</p><form id="reset" hidden novalidate><label>New password<input id="password" type="password" autocomplete="new-password" minlength="12" required></label><label>Confirm new password<input id="confirm" type="password" autocomplete="new-password" minlength="12" required></label><p>Use at least 12 characters. A unique passphrase works well.</p><button id="save" type="submit">Save new password</button></form><p><a href="./#v22AccountAccess">Return to sign in</a></p></section></main>
+<script type="module">
+import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const el=id=>document.getElementById(id);
+const msg=value=>{el('status').textContent=value;};
+const fragment=new URLSearchParams(location.hash.slice(1));
+const recoveryLink=fragment.get('type')==='recovery'&&!!fragment.get('access_token')&&!!fragment.get('refresh_token');
+let verifiedId=null,busy=false,finished=false,client;
+function passwordError(password,confirm){if(password.length<12)return 'Use at least 12 characters.';if(password!==confirm)return 'The two passwords do not match.';return '';}
+function clearFragment(){history.replaceState(null,'',location.pathname);}
+function invalid(){verifiedId=null;el('reset').hidden=true;clearFragment();msg('This recovery link is invalid or expired. Return to sign in and request a new link.');}
+if(!recoveryLink){invalid();}
+else{
+ client=createClient('https://tbcbaxvwfdcaspmejgql.supabase.co','sb_publishable_rGTKiec5qEKL5AyvvCjQOA_LFirjIkH',{auth:{storageKey:'atc-isolated-password-recovery',persistSession:false,autoRefreshToken:false,detectSessionInUrl:true,flowType:'implicit'}});
+ let received=false;
+ const timeout=setTimeout(()=>{if(!received&&!finished){finished=true;invalid();}},15000);
+ client.auth.onAuthStateChange((event,session)=>{
+  if(finished)return;
+  if(event==='PASSWORD_RECOVERY'&&session?.user?.id&&!received){
+   received=true;clearTimeout(timeout);
+   const expected=session.user.id;
+   setTimeout(async()=>{try{
+    const {data,error}=await client.auth.getUser();
+    if(error||data.user?.id!==expected||finished){finished=true;invalid();return;}
+    verifiedId=expected;clearFragment();el('reset').hidden=false;msg('Your recovery link is verified. Enter a new password.');el('password').focus();
+   }catch{finished=true;invalid();}},0);
+  }else if(event==='SIGNED_OUT'){finished=true;clearTimeout(timeout);invalid();}
+ });
+ el('reset').addEventListener('submit',async event=>{
+  event.preventDefault();if(!verifiedId||busy||finished)return;
+  const password=el('password').value,confirm=el('confirm').value;
+  const validation=passwordError(password,confirm);if(validation){msg(validation);return;}
+  busy=true;for(const id of ['password','confirm','save'])el(id).disabled=true;msg('Saving your new password…');
+  try{
+   const {data,error}=await client.auth.getUser();if(error||data.user?.id!==verifiedId){finished=true;invalid();return;}
+   const result=await client.auth.updateUser({password});
+   if(result.error){msg(result.error.code==='weak_password'?'Choose a stronger, unique password.':result.error.code==='same_password'?'Choose a different password.':'Could not update your password. Try again or request a new recovery link.');return;}
+   finished=true;verifiedId=null;el('password').value='';el('confirm').value='';el('reset').hidden=true;
+   let signOutError=true;try{const result=await client.auth.signOut({scope:'global'});signOutError=!!result.error;}catch{}
+   msg(signOutError?'Password changed. Sign in again. We could not confirm that other sessions were signed out.':'Password changed. Return to sign in with your new password.');
+  }catch{msg('Could not complete the request. Check your connection and try again.');}
+  finally{busy=false;for(const id of ['password','confirm','save'])el(id).disabled=false;}
+ });
+}
+</script></body></html>
