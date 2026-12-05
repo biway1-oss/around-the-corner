@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
-<title>Around the Corner V64 | Good help is closer than you think.</title>
+<title>Around the Corner V65 | Good help is closer than you think.</title>
 <link rel="manifest" href="./manifest.webmanifest"/>
 <meta name="theme-color" content="#193D32"/>
 <style>
@@ -908,7 +908,7 @@ async function loadNotices(){
   const actor=await user();
   const [matches,reminders,matchCount,reminderCount]=await Promise.all([
    db.from('atc_provider_job_alerts').select('job_id,created_at,read_at').eq('recipient_id',actor.id).order('created_at',{ascending:false}).limit(30),
-   db.from('atc_job_notifications').select('id,title,body,created_at,read_at').eq('recipient_id',actor.id).order('created_at',{ascending:false}).limit(30),
+   db.from('atc_job_notifications').select('id,quote_id,kind,title,body,created_at,read_at').eq('recipient_id',actor.id).order('created_at',{ascending:false}).limit(30),
    db.from('atc_provider_job_alerts').select('job_id',{count:'exact',head:true}).eq('recipient_id',actor.id).is('read_at',null),
    db.from('atc_job_notifications').select('id',{count:'exact',head:true}).eq('recipient_id',actor.id).is('read_at',null)]);
   if(epoch!==notificationEpoch)return;
@@ -917,6 +917,23 @@ async function loadNotices(){
   const count=(matchCount.count||0)+(reminderCount.count||0);noticeItems.replaceChildren();noticeCount.textContent=String(count);noticeCount.hidden=!count;noticeMark.disabled=!count;noticeToggle.setAttribute('aria-label','Notifications, '+count+' unread');
   for(const n of rows){const card=document.createElement('div');card.className='notification-item'+(n.read_at?'':' unread');card.append(item('strong',n.title),item('p',n.body),item('small',new Date(n.created_at).toLocaleString()));
    if(n.job_id)card.append(btn('View matching job',async()=>{try{if((await user()).id!==actor.id||epoch!==notificationEpoch)return;const {data,error}=await db.from('atc_jobs').select('*').eq('id',n.job_id).eq('status','open').maybeSingle();if(error||!data)throw Error('Job no longer available');if(epoch!==notificationEpoch)return;noticePanel.hidden=true;noticeToggle.setAttribute('aria-expanded','false');await openProviderJob(data,null);await db.from('atc_provider_job_alerts').update({read_at:new Date().toISOString()}).eq('recipient_id',actor.id).eq('job_id',n.job_id).is('read_at',null);void loadNotices();}catch(e){card.append(item('p','This job may no longer be available.'));}}));
+   if(n.quote_id&&['quote_received','quote_accepted','quote_declined'].includes(n.kind)){
+    const review=btn('Open quote',async()=>{
+     review.disabled=true;
+     try{
+      if((await user()).id!==actor.id||epoch!==notificationEpoch)return;
+      const {data,error}=await db.from('atc_conversation_quotes').select('thread_id').eq('id',n.quote_id).maybeSingle();
+      if(error||!data)throw Error('Quote unavailable');
+      if(epoch!==notificationEpoch||(await user()).id!==actor.id||epoch!==notificationEpoch)return;
+      if(typeof window.atcOpenExistingThread!=='function')throw Error('Messages unavailable');
+      if(!n.read_at){const result=await db.rpc('atc_mark_notification_read',{p_id:n.id});if(result.error)throw result.error;}
+      if(epoch!==notificationEpoch)return;
+      noticePanel.hidden=true;noticeToggle.setAttribute('aria-expanded','false');
+      await window.atcOpenExistingThread(data.thread_id);el('atcQuoteDropdown').open=true;void loadNotices();
+     }catch(e){if(epoch===notificationEpoch)card.append(item('p','Could not open this quote. Try Messages.'));}
+     finally{review.disabled=false;}
+    });card.append(review);
+   }
    noticeItems.append(card);
   }
   if(!rows.length)noticeItems.append(item('p','No notifications yet.'));
