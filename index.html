@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
-<title>Around the Corner V94 | Good help is closer than you think.</title>
+<title>Around the Corner V95 | Good help is closer than you think.</title>
 <meta name="referrer" content="no-referrer"/>
 <script>
 (()=>{const params=new URLSearchParams(location.hash.slice(1));if(params.get('type')==='recovery'){document.documentElement.style.visibility='hidden';location.replace(new URL('./recovery.html',location.href).href+location.hash);}})();
@@ -791,7 +791,7 @@ async function loadPayments(){
   const [payments,schedules,stripeRecords]=await Promise.all([
    loadJobRows(()=>db.from('atc_test_payments').select('quote_id,customer_id,provider_id,labour_cents,materials_cents,commission_bps,commission_cents,total_cents,created_at').or('customer_id.eq.'+actor.id+',provider_id.eq.'+actor.id).order('created_at',{ascending:false}).order('quote_id')),
    loadJobRows(()=>db.from('atc_job_schedules').select('quote_id,thread_id').eq('customer_id',actor.id).eq('status','completed').order('quote_id')),
-   loadJobRows(()=>db.from('atc_stripe_sandbox_payments').select('quote_id,total_cents,commission_cents,paid_at').order('quote_id')).catch(()=>null)
+   loadJobRows(()=>db.from('atc_stripe_sandbox_payments').select('quote_id,total_cents,commission_cents,paid_at,charge_mode,refunded_cents,refund_checked_at').order('quote_id')).catch(()=>null)
   ]);
   const recorded=new Set(payments.map(p=>p.quote_id)),candidates=schedules.filter(q=>!recorded.has(q.quote_id)),quoteIds=[...new Set([...payments.map(p=>p.quote_id),...schedules.map(q=>q.quote_id),...(stripeRecords||[]).map(q=>q.quote_id)])],quotes=new Map(),threads=new Map(),jobs=new Map(),complete=new Set();
   for(let i=0;i<quoteIds.length;i+=50){
@@ -822,17 +822,17 @@ async function loadPayments(){
   if(!payments.length)records.append(item('p','No simulated transactions yet.'));
   if(stripeRecords===null){sandbox.append(item('p','Stripe sandbox status unavailable. Refresh to try again.'));}
   else{
-   const testTitle='[TEST V91] Jurassic Junk Removal - garage cleanout';
-   const testRows=schedules.filter(r=>titleFor(r.quote_id)===testTitle&&complete.has(r.quote_id)&&quotes.get(r.quote_id)?.status==='accepted'&&quotes.get(r.quote_id)?.currency==='CAD');
-   const displayRows=new Map(stripeRecords.filter(r=>titleFor(r.quote_id)===testTitle).map(r=>[r.quote_id,r]));
+   const testTitles=new Set(['[TEST V91] Jurassic Junk Removal - garage cleanout','[TEST V95] Jurassic Junk Removal - direct charge']);
+   const testRows=schedules.filter(r=>testTitles.has(titleFor(r.quote_id))&&complete.has(r.quote_id)&&quotes.get(r.quote_id)?.status==='accepted'&&quotes.get(r.quote_id)?.currency==='CAD');
+   const displayRows=new Map(stripeRecords.filter(r=>testTitles.has(titleFor(r.quote_id))).map(r=>[r.quote_id,r]));
    for(const row of testRows)if(!displayRows.has(row.quote_id))displayRows.set(row.quote_id,null);
    if(displayRows.size)sandbox.append(item('h3','Stripe sandbox checkout — private test'));
    for(const [id,record] of displayRows){
     const q=quotes.get(id),canStart=testRows.some(r=>r.quote_id===id);
     if(!q)continue;
     const card=document.createElement('article');card.className='tile';card.style.margin='8px 0';
-    card.append(item('h4',titleFor(id)),item('p','Sandbox total: '+paymentCurrency.format(Number(q.labour)+Number(q.materials))),item('p',record?.paid_at?'Stripe test payment confirmed by webhook':record?'Stripe test checkout reserved or processing':'Ready for Stripe sandbox checkout'));
-    if(record?.paid_at)card.append(item('p','Test platform commission: '+cents(record.commission_cents)));
+    card.append(item('h4',titleFor(id)),item('p','Sandbox total: '+paymentCurrency.format(Number(q.labour)+Number(q.materials))),item('p',record?.paid_at?(Number(record.refunded_cents)>=Number(record.total_cents)?'Stripe sandbox payment — fully refunded':Number(record.refunded_cents)>0?'Stripe sandbox payment — partially refunded':'Stripe test payment confirmed by webhook'):record?'Stripe test checkout reserved or processing':'Ready for Stripe sandbox checkout'));
+    if(record){card.append(item('p',record.charge_mode==='direct'?'Direct charge — provider pays processing fees':'Original destination charge — platform pays processing fees'));if(record.paid_at)card.append(item('p','Original platform commission: '+cents(record.commission_cents)));if(Number(record.refunded_cents)>0)card.append(item('p','Customer refund: '+cents(record.refunded_cents)),item('p','Customer net paid: '+cents(Number(record.total_cents)-Number(record.refunded_cents))));}
     if(canStart&&!record?.paid_at){
      const checkout=btn('Open Stripe sandbox checkout',async()=>{
       if(checkout.disabled)return;checkout.disabled=true;
@@ -846,7 +846,7 @@ async function loadPayments(){
         const response=error.context;
         const code=Number(response?.status)||0;
         let reason='';try{if(typeof response?.clone==='function'){const body=await response.clone().json();reason=typeof body?.error==='string'?body.error:'';}}catch(e){}
-        const allowed=new Set(['Stripe sandbox is disabled','Stripe sandbox API key is missing or invalid','Stripe sandbox webhook signing secret is missing or invalid','Supabase server configuration is missing','Sign in first','Invalid quote','Expected sandbox account could not be verified','An eligible completed booking with a sandbox provider is required','Test payment failed; administrator review required','Sandbox provider readiness could not be verified','Sandbox provider must finish Stripe onboarding','This sandbox checkout attempt has expired','Stripe sandbox checkout is temporarily unavailable','Expected sandbox checkout session','Checkout session could not be saved','Sandbox checkout is closed','Sandbox request could not be processed']);
+        const allowed=new Set(['Direct sandbox webhook configuration required','New destination checkouts are disabled','Stripe sandbox is disabled','Stripe sandbox API key is missing or invalid','Stripe sandbox webhook signing secret is missing or invalid','Supabase server configuration is missing','Sign in first','Invalid quote','Expected sandbox account could not be verified','An eligible completed booking with a sandbox provider is required','Test payment failed; administrator review required','Sandbox provider readiness could not be verified','Sandbox provider must finish Stripe onboarding','This sandbox checkout attempt has expired','Stripe sandbox checkout is temporarily unavailable','Expected sandbox checkout session','Checkout session could not be saved','Sandbox checkout is closed','Sandbox request could not be processed']);
         if(epoch!==paymentEpoch||(await user()).id!==actor.id||epoch!==paymentEpoch)return;
         throw Error('Stripe test checkout: '+(allowed.has(reason)?reason:code===401?'Session authentication failed. Sign in again.':code===0?'Network or connection error.': 'Server request failed.')+(code?' (HTTP '+code+')':''));
        }
