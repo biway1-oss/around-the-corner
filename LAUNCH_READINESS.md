@@ -1,5 +1,5 @@
 # Around the Corner — launch readiness
-Updated 2026-12-05, V89. This is a testing checklist, not a launch approval.
+Updated 2026-12-05, V90. This is a testing checklist, not a launch approval.
 
 ## Verified so far
 - [x] Inline JavaScript syntax checks for V89 (26 sections).
@@ -25,3 +25,10 @@ Updated 2026-12-05, V89. This is a testing checklist, not a launch approval.
 
 ## Evidence standard
 Record version, test date, expected and actual result. Static checks, catalog inspection and test-mode simulations do not substitute for end-to-end browser or Stripe sandbox tests. Never store customer information, credentials, API keys or private evidence in this repository.
+
+## V90 payment audit
+- [x] Confirmed Stripe connector targets Around the Corner sandbox, not live mode.
+- [x] Both simulation and Stripe reservation database functions require CAD, accepted quote, completed schedule and both parties' completion confirmations for new records.
+- [x] Verified existing per-quote duplicate guards and six commission arithmetic cases (including materials-only and cent rounding).
+- [ ] Map a test provider and complete a genuine sandbox checkout and webhook test. At audit time: zero mapped providers, completed bookings, reserved checkouts or paid sandbox records. No actual checkout was attempted.
+- [ ] Verify compromised-password protection warning and resolve before pilot.
