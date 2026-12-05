@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
-<title>Around the Corner V88 | Good help is closer than you think.</title>
+<title>Around the Corner V89 | Good help is closer than you think.</title>
 <meta name="referrer" content="no-referrer"/>
 <script>
 (()=>{const params=new URLSearchParams(location.hash.slice(1));if(params.get('type')==='recovery'){document.documentElement.style.visibility='hidden';location.replace(new URL('./recovery.html',location.href).href+location.hash);}})();
@@ -657,22 +657,27 @@ async function publish(){
 }
 el('atcViewPostedJobs').onclick=()=>{const target=el('liveMarketplace');target.closest('details')?.setAttribute('open','');document.querySelector('[data-hub-target="liveMarketplace"]')?.click();target.scrollIntoView({behavior:'smooth',block:'start'});};
 async function accept(job,q){try{if(!confirm('Accept this quote? Other quotes will be declined.'))return;const {error}=await db.rpc('atc_accept_quote',{p_job_id:job.id,p_quote_id:q.id});if(error)throw error;msg('Quote accepted. Job is now booked.');document.dispatchEvent(new Event('atc-job-booked'));}catch(e){msg('Could not accept quote: '+e.message)}}
-async function loadJobCardPhotos(jobId,card){
+async function loadJobCardPhotos(jobId,card,showAll=false){
+  const epoch=jobBrowseEpoch,account=jobBrowseAccount;
+  const current=()=>epoch===jobBrowseEpoch&&account===jobBrowseAccount&&card.isConnected;
   const gallery=document.createElement('div');
   gallery.className='atc-v32-job-photos';
   gallery.setAttribute('aria-label','Job photos');
   card.append(gallery);
   try{
     const {data,error}=await db.from('atc_photos').select('object_path,caption').eq('kind','job').eq('target_id',jobId).order('created_at',{ascending:true});
+    if(!current())return;
     if(error)throw error;
     if(!data?.length){
       const note=document.createElement('small');
       note.textContent='No photo attached to this job.';
       note.className='atc-photo-status'; gallery.append(note);return;
     }
-    for(const photo of data.slice(0,card.closest('#atcProviderJobDialog')?undefined:1)){
-      const {data:link,error:linkError}=await db.storage.from('atc-photos').createSignedUrl(photo.object_path,3600);
-      if(linkError){const warning=document.createElement("small");warning.textContent="Photo access error: "+linkError.message;gallery.append(warning);continue;}
+    for(const photo of data.slice(0,showAll?6:1)){
+      if(!current())return;
+      const {data:link,error:linkError}=await db.storage.from('atc-photos').createSignedUrl(photo.object_path,300);
+      if(!current())return;
+      if(linkError){const warning=document.createElement('small');warning.textContent='Photo unavailable. Refresh to try again.';gallery.append(warning);continue;}
       const img=document.createElement('img');
       img.src=link.signedUrl;
       img.alt=photo.caption||'Photo attached to job';
@@ -683,7 +688,8 @@ async function loadJobCardPhotos(jobId,card){
     }
   }catch(e){
     const warning=document.createElement('small');
-    warning.textContent='Job photos unavailable: '+e.message;
+    if(!current())return;
+    warning.textContent='Job photos unavailable. Refresh to try again.';
     gallery.append(warning);
   }
 }
@@ -709,7 +715,7 @@ function openProviderJob(job,existingQuote){
   panel.append(info,item('p',job.description||'No description provided.'));
   if(job.dimensions)panel.append(item('p','Additional details: '+job.dimensions));
   const photoTitle=document.createElement('h3');photoTitle.textContent='Customer photos';panel.append(photoTitle);
-  loadJobCardPhotos(job.id,panel);
+  loadJobCardPhotos(job.id,panel,true);
   if(existingQuote){
     panel.append(item('p','You have already sent a quote: '+money(existingQuote.labour)+' labour + '+money(existingQuote.materials)+' materials ('+existingQuote.status+').'));
   }
