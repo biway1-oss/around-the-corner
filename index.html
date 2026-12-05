@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
-<title>Around the Corner V55 | Good help is closer than you think.</title>
+<title>Around the Corner V56 | Good help is closer than you think.</title>
 <style>
 :root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#18322d;background:#f6faf7}*{box-sizing:border-box}body{margin:0}header{background:white;border-bottom:1px solid #e0e9e4;padding:18px max(20px,calc((100vw - 1100px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.logo{font-weight:850;font-size:23px;color:#193d32}nav a{color:#275647;text-decoration:none;margin-left:15px;font-weight:600}.hero{background:linear-gradient(130deg,#193d32,#294e40);color:white;padding:75px 20px;text-align:center}.hero h1{font-size:clamp(34px,6vw,56px);margin:0 0 14px}.hero p{font-size:19px;max-width:620px;margin:0 auto 24px}.btn{border:0;border-radius:9px;padding:13px 19px;background:#f3b948;color:#18322d;font-weight:800;cursor:pointer;display:inline-block;text-decoration:none}.btn.secondary{background:#e3f2e9}.container{max-width:1100px;margin:auto;padding:42px 20px}h2{font-size:29px;margin:0 0 10px}.muted{color:#597168}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px;margin-top:24px}.tile,.panel{background:white;border:1px solid #dce9e2;border-radius:15px;padding:22px;box-shadow:0 3px 12px #153d2810}.tile{font-size:18px;font-weight:700}.tile span{display:block;font-size:30px;margin-bottom:10px}.panel{max-width:720px;margin:25px auto}label{display:block;font-weight:700;margin:16px 0 6px}input,select,textarea{width:100%;border:1px solid #bbd0c5;border-radius:8px;padding:12px;font:inherit}textarea{min-height:100px}footer{background:#193d32;color:white;text-align:center;padding:30px 15px;margin-top:30px}.notice{background:#fff6d9;border:1px solid #f0d18a;padding:13px;border-radius:9px;margin-top:18px}#result{margin-top:15px;font-weight:700}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #d79a17;outline-offset:2px}
 /* Stronger Around the Corner masthead */
@@ -285,7 +285,7 @@ $('atcSignOut').addEventListener('click',async()=>{const {error}=await supabase.
 <p class="eyebrow" style="color:#16684d!important">REAL CUSTOMER REQUESTS</p><h2 id="demo-jobs-heading">Recently posted jobs</h2>
 <p class="muted">A preview of real jobs customers have chosen to share publicly. Sign in to your service provider dashboard to find jobs in your area.</p>
 <div class="demo-jobs-grid" id="atcPublicJobGrid" aria-live="polite"><p>Loading recent jobs…</p></div>
-<p class="demo-jobs-note">Public previews show service categories and posting dates only. Customer details and photos are not shown here.</p>
+<p class="demo-jobs-note">Public previews show service categories and posting dates only. Customer details and photos are not shown here. Unbooked jobs expire after 30 days.</p>
 <div class="demo-jobs-actions"><a class="btn" href="#post">Post Your Own Job →</a></div>
 </div></section><section class="container" id="providers"><h2>Become a Local Service Provider</h2><p class="muted">Find nearby jobs, send quotes and showcase up to 10 photos of your work.</p><div class="grid"><a class="tile provider-shortcut" href="#v13Photos" data-provider-target="v13Photos"><span aria-hidden="true">📷</span>Show Your Work</a><a class="tile provider-shortcut" href="#v11LiveInbox" data-provider-target="v11LiveInbox"><span aria-hidden="true">💬</span>Send Quotes</a><a class="tile provider-shortcut" href="#liveMarketplace" data-provider-target="liveMarketplace"><span aria-hidden="true">🤝</span>Find Local Jobs</a></div></section>
 <style>.atc-service-ad{border:1px solid #dbe6df;border-radius:14px;padding:20px;background:white;box-shadow:0 3px 12px #183a2910}.atc-service-ad .ad-emoji{font-size:34px}.atc-service-ad h3{margin:8px 0}.atc-service-ad p{margin:9px 0}.atc-service-ad .ad-meta{font-size:13px;color:#486454}.atc-service-ad .ad-action{margin-top:12px;padding:10px 14px;border-radius:9px;background:#e6f3ed;color:#193d32;font-weight:700;display:inline-block}</style>
@@ -606,6 +606,7 @@ async function refresh(){try{const u=await user();msg('Loading jobs…');const [
   loadJobRows(()=>db.from('atc_quotes').select('*').order('id'))
 ]);for(const id of ['liveMine','liveOpen'])el(id).replaceChildren();const mine=jobs.filter(j=>j.customer_id===u.id),open=jobs.filter(j=>j.status==='open'&&j.customer_id!==u.id);if(!mine.length)el('liveMine').append(item('p','No online jobs posted yet.'));if(!open.length)el('liveOpen').append(item('p','No open jobs available right now.'));for(const [target,arr] of [['liveMine',mine],['liveOpen',open]])for(const j of arr){const c=document.createElement('div');c.className='tile';c.dataset.jobCard='';c.dataset.jobStatus=j.status||'';c.style.marginBottom='12px';if(target==='liveOpen'){c.dataset.atcJob='1';c.dataset.jobId=j.id;c.dataset.category=j.category||'';c.dataset.area=j.area||'';c.dataset.search=[j.title,j.description,j.category,j.area].join(' ').toLowerCase()}const details=document.createElement('div');details.className='atc-v33-job-details';
       details.append(item('strong',j.title),item('p',j.category+' · '+j.area+' · '+j.status),item('p',j.description));
+      if(j.status==='open'&&j.expires_at){details.append(item('small','Open until '+new Date(j.expires_at).toLocaleDateString()));}else if(j.status==='expired'){details.append(item('small','This request expired without a booking. Post a new request if you still need help.'));}
       c.append(details);
       if(target==='liveOpen'){
         c.style.cursor='pointer';
@@ -690,7 +691,7 @@ async function openDirectQuote(listing){
  const send=item('button','Send private request');send.type='submit';send.className='btn';
  const cancel=item('button','Cancel');cancel.type='button';cancel.className='btn secondary';cancel.onclick=()=>dialog.close();
  form.append(send,cancel,status);
- dialog.append(heading,item('p','To: '+listing.business_name),item('p','Only you and this provider can see this request through the marketplace. Authorized administrators may access it when necessary. No public job preview will be created.'),form);
+ dialog.append(heading,item('p','To: '+listing.business_name),item('p','Only you and this provider can see this request through the marketplace. Authorized administrators may access it when necessary. No public job preview will be created. Unbooked requests expire after 30 days.'),form);
  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
  form.addEventListener('submit',async e=>{
   e.preventDefault();send.disabled=true;cancel.disabled=true;
@@ -798,7 +799,7 @@ async function refreshAdmin(){
  try{
   const u=await user();if(!actor||u.id!==actor)throw Error('Administrator session changed.');
   const {data,error}=await db.rpc('atc_admin_snapshot');if(epoch!==adminEpoch)return;if(error)throw error;
-  const jobs=data.jobs||{};const values=[['Total jobs',Object.values(jobs).reduce((a,n)=>a+Number(n||0),0)],['Open jobs',jobs.open||0],['Booked jobs',jobs.booked||0],['Completed jobs',jobs.completed||0],['Cancelled jobs',jobs.cancelled||0],['Referrals',data.referrals||0],['Test payments',data.test_payments||0],['Pending requests shown',(data.verification_queue||[]).length]];
+  const jobs=data.jobs||{};const values=[['Total jobs',Object.values(jobs).reduce((a,n)=>a+Number(n||0),0)],['Open jobs',jobs.open||0],['Booked jobs',jobs.booked||0],['Completed jobs',jobs.completed||0],['Cancelled jobs',jobs.cancelled||0],['Expired jobs',jobs.expired||0],['Referrals',data.referrals||0],['Test payments',data.test_payments||0],['Pending requests shown',(data.verification_queue||[]).length]];
   for(const [label,value] of values){const tile=document.createElement('div');tile.className='v19-stat';tile.append(item('strong',String(value)),item('span',label));stats.append(tile);}
   for(const v of data.verification_queue||[]){
    const card=document.createElement('article');card.className='tile';card.append(item('h4',v.business_name),item('p','Service: '+v.service),item('p','Credential reference: '+v.credential_reference),item('p','Submitted: '+new Date(v.submitted_at).toLocaleString()));
