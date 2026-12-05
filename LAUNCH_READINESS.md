@@ -1,5 +1,5 @@
 # Around the Corner — launch readiness
-Updated 2026-12-05, V99. This is a testing checklist, not a launch approval.
+Updated 2026-12-05, V100. This is a testing checklist, not a launch approval.
 
 ## Verified so far
 - [x] Inline JavaScript syntax checks for V89 (26 sections).
@@ -72,3 +72,8 @@ Record version, test date, expected and actual result. Static checks, catalog in
 - [x] Added itemized refund proposals for unrefunded paid direct-charge sandbox bookings. Separate labour and materials amounts, required explanation, distinct proposer and deciding party, immutable decided amounts, decline/counterproposal, withdrawal and agreed-awaiting-review status. No funds move on agreement. Disagreement goes to existing support; statutory rights and mandatory disputes/refunds cannot be waived.
 - [x] Rollback-only database test verified amount bounds, participant-only access, proposer cannot self-approve, outsider denial, one active request, decline/counterproposal, both-party approval, replay denial, approval does not mutate payment ledger, and original refund history restored. 26 frontend scripts passed syntax checks.
 - [ ] Test in two separate browser accounts using a new sandbox fixture. Implement administrator execution and reconciliation only after reviewed agreement; partial labour/material refunds need separate application-fee handling to preserve labour-only commission. Confirm notices, dispute/consumer rights and exception handling before live launch. Live payments disabled.
+
+## V100 mutual-refund acceptance test
+- [x] Created fresh private completed CAD $350 sandbox booking ($250 labour, $100 materials) with the existing designated test participants; direct-charge reservation is unpaid. V100 frontend exposes the test booking; all 26 scripts parse.
+- [x] Verified database refuses false paid state without required Stripe references. A rollback-only role-based test passed: unpaid/already-refunded booking denied; customer full refund proposal; provider decline; provider counterproposal withdrawal; other party cannot withdraw; final $200 labour-only counterproposal with $0 materials refund; customer approval; outsider read/approval denied; self-approval and replay denied; agreement does not change ledger. Original refunded history and fresh unpaid reservation preserved. No Stripe refund triggered.
+- [ ] Complete actual browser checkout for the fresh fixture and test agreement controls in both signed-in accounts. Administrator review/approval queue and partial-refund execution with correct labour-only commission reconciliation are still unimplemented. No real payments authorized.
