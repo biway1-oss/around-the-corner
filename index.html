@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
-<title>Around the Corner V98 | Good help is closer than you think.</title>
+<title>Around the Corner V99 | Good help is closer than you think.</title>
 <meta name="referrer" content="no-referrer"/>
 <script>
 (()=>{const params=new URLSearchParams(location.hash.slice(1));if(params.get('type')==='recovery'){document.documentElement.style.visibility='hidden';location.replace(new URL('./recovery.html',location.href).href+location.hash);}})();
@@ -788,10 +788,11 @@ async function loadPayments(){
  due.replaceChildren();records.replaceChildren();const sandbox=el('atcStripeTestCheckout');sandbox.replaceChildren();status.textContent='Loading your test transactions…';
  try{
   const actor=await user();if(epoch!==paymentEpoch)return;paymentOwner=actor.id;
-  const [payments,schedules,stripeRecords]=await Promise.all([
+  const [payments,schedules,stripeRecords,refundRequests]=await Promise.all([
    loadJobRows(()=>db.from('atc_test_payments').select('quote_id,customer_id,provider_id,labour_cents,materials_cents,commission_bps,commission_cents,total_cents,created_at').or('customer_id.eq.'+actor.id+',provider_id.eq.'+actor.id).order('created_at',{ascending:false}).order('quote_id')),
    loadJobRows(()=>db.from('atc_job_schedules').select('quote_id,thread_id').eq('customer_id',actor.id).eq('status','completed').order('quote_id')),
-   loadJobRows(()=>db.from('atc_stripe_sandbox_payments').select('quote_id,total_cents,commission_cents,paid_at,charge_mode,refunded_cents,refund_checked_at').order('quote_id')).catch(()=>null)
+   loadJobRows(()=>db.from('atc_stripe_sandbox_payments').select('quote_id,total_cents,commission_cents,paid_at,charge_mode,refunded_cents,refund_checked_at').order('quote_id')).catch(()=>null),
+   loadJobRows(()=>db.from('atc_sandbox_refund_requests').select('id,quote_id,proposed_by,labour_refund_cents,materials_refund_cents,note,status,created_at,decided_at').order('created_at',{ascending:false}).order('id')).catch(()=>null)
   ]);
   const recorded=new Set(payments.map(p=>p.quote_id)),candidates=schedules.filter(q=>!recorded.has(q.quote_id)),quoteIds=[...new Set([...payments.map(p=>p.quote_id),...schedules.map(q=>q.quote_id),...(stripeRecords||[]).map(q=>q.quote_id)])],quotes=new Map(),threads=new Map(),jobs=new Map(),complete=new Set();
   for(let i=0;i<quoteIds.length;i+=50){
@@ -833,20 +834,42 @@ async function loadPayments(){
     const card=document.createElement('article');card.className='tile';card.style.margin='8px 0';
     card.append(item('h4',titleFor(id)),item('p','Sandbox total: '+paymentCurrency.format(Number(q.labour)+Number(q.materials))),item('p',record?.paid_at?(Number(record.refunded_cents)>=Number(record.total_cents)?'Stripe sandbox payment — fully refunded':Number(record.refunded_cents)>0?'Stripe sandbox payment — partially refunded':'Stripe test payment confirmed by webhook'):record?'Stripe test checkout reserved or processing':'Ready for Stripe sandbox checkout'));
     if(record){card.append(item('p',record.charge_mode==='direct'?'Direct charge — provider pays processing fees':'Original destination charge — platform pays processing fees'));if(record.paid_at)card.append(item('p','Original platform commission: '+cents(record.commission_cents)));if(Number(record.refunded_cents)>0)card.append(item('p','Customer refund: '+cents(record.refunded_cents)),item('p','Customer net paid: '+cents(Number(record.total_cents)-Number(record.refunded_cents))));}
-    if(canStart&&titleFor(id)==='[TEST V95] Jurassic Junk Removal - direct charge'&&record?.charge_mode==='direct'&&record.paid_at&&Number(record.refunded_cents)===0){
-     const refund=btn('Run full $350 sandbox refund test',async()=>{
-      if(refund.disabled)return;refund.disabled=true;
-      try{
-       if(epoch!==paymentEpoch||(await user()).id!==actor.id||epoch!==paymentEpoch)return;
-       if(!confirm('Refund this specific $350 Stripe TEST payment and return its $5 test commission? No real money is involved.'))return;
-       status.textContent='Requesting the sandbox refund…';
-       const {data,error}=await db.functions.invoke('stripe-sandbox',{body:{quote_id:id,action:'refund_test'}});
-       if(epoch!==paymentEpoch||(await user()).id!==actor.id||epoch!==paymentEpoch)return;
-       if(error||!['refund_succeeded','refund_pending'].includes(data?.status))throw Error('Refund test could not be confirmed. Do not repeat it if unsure; check Stripe and refresh.');
-       await loadPayments();if(epoch+1===paymentEpoch)status.textContent='Stripe accepted the test refund. Refresh payment history for verified webhook reconciliation.';
-      }catch(e){if(epoch===paymentEpoch)status.textContent=e.message||'Refund test unavailable.';}finally{refund.disabled=false;}
-     });
-     card.append(refund,item('p','Private V95 fixture only. The signed Stripe webhook must confirm the refund before the recorded amount changes.'));
+    if(record?.charge_mode==='direct'&&record.paid_at){
+     const section=document.createElement('section');section.append(item('h4','Mutual refund agreement (sandbox)'),item('p','Agree on the labour and materials amounts separately. Purchased or used materials may be considered when negotiating a refund, subject to applicable rights. Agreement does not move money; administrator review is required.'));
+     if(refundRequests===null){section.append(item('p','Refund agreements unavailable. Refresh to retry.'));}
+     else{
+      const proposals=refundRequests.filter(r=>r.quote_id===id),active=proposals.find(r=>['pending','agreed'].includes(r.status));
+      for(const proposal of proposals){
+       const box=document.createElement('div');box.className='notice';
+       box.append(item('strong',({pending:'Awaiting other party',agreed:'Both parties agreed — awaiting review',declined:'Declined — discuss or contact support',withdrawn:'Withdrawn'})[proposal.status]||'Unknown status'),item('p',(proposal.proposed_by===actor.id?'Your proposal':'Other party’s proposal')+' · '+new Date(proposal.created_at).toLocaleString()),item('p','Labour refund: '+cents(proposal.labour_refund_cents)+' · Materials refund: '+cents(proposal.materials_refund_cents)),item('strong','Total proposed refund: '+cents(Number(proposal.labour_refund_cents)+Number(proposal.materials_refund_cents))),item('p',proposal.note));
+       if(proposal.status==='pending'){
+        const actions=proposal.proposed_by===actor.id?[['Withdraw proposal','withdraw']]:[['Agree to exact amounts','agree'],['Decline proposal','decline']];
+        for(const [label,action] of actions){
+         const button=btn(label,async()=>{if(button.disabled)return;button.disabled=true;try{if(epoch!==paymentEpoch||(await user()).id!==actor.id||epoch!==paymentEpoch)return;if(!confirm(label+'? This records your decision only; it does not send money.'))return;const result=await db.rpc('atc_decide_sandbox_refund',{p_request:proposal.id,p_action:action});if(result.error)throw result.error;if(epoch===paymentEpoch)await loadPayments();}catch(e){if(epoch===paymentEpoch)status.textContent='Decision could not be saved. Refresh or contact support.';}finally{button.disabled=false;}});
+         box.append(button);
+        }
+       }
+       section.append(box);
+      }
+      if(!active&&Number(record.refunded_cents)===0){
+       const form=document.createElement('form');
+       const fields=[['Labour refund (CAD)',Number(q.labour)],['Materials refund (CAD)',Number(q.materials)]].map(([label,max],i)=>{const wrap=document.createElement('label');wrap.textContent=label+' — maximum '+paymentCurrency.format(max);const input=document.createElement('input');input.type='number';input.min='0';input.max=String(max);input.step='0.01';input.value='0';input.required=true;wrap.append(input);form.append(wrap);return input;});
+       const reason=document.createElement('label');reason.textContent='Reason and materials already ordered or used (do not include sensitive information)';const note=document.createElement('textarea');note.required=true;note.minLength=10;note.maxLength=1000;reason.append(note);form.append(reason);
+       const submit=document.createElement('button');submit.type='submit';submit.className='btn secondary';submit.textContent='Propose refund';form.append(submit);
+       form.addEventListener('submit',async event=>{event.preventDefault();if(submit.disabled)return;submit.disabled=true;try{
+        if(epoch!==paymentEpoch||(await user()).id!==actor.id||epoch!==paymentEpoch)return;
+        if(!form.reportValidity())return;
+        const amounts=fields.map(x=>Math.round(Number(x.value)*100));
+        if(amounts.some(x=>!Number.isSafeInteger(x)||x<0)||amounts[0]+amounts[1]<1)throw Error('Enter a positive refund amount.');
+        if(!confirm('Propose '+cents(amounts[0]+amounts[1])+' total refund? The other party must agree to these exact amounts.'))return;
+        const result=await db.rpc('atc_propose_sandbox_refund',{p_quote:id,p_labour:amounts[0],p_materials:amounts[1],p_note:note.value.trim()});
+        if(result.error)throw result.error;
+        if(epoch===paymentEpoch)await loadPayments();
+       }catch(e){if(epoch===paymentEpoch)status.textContent='Proposal could not be saved. Check the amounts, explanation or existing proposal.';}finally{submit.disabled=false;}});
+       section.append(form);
+      }else if(Number(record.refunded_cents)>0&&!active)section.append(item('p','A refund has already been recorded. Contact support for further adjustments.'));
+     }
+     card.append(section);
     }
     if(canStart&&!record?.paid_at){
      const checkout=btn('Open Stripe sandbox checkout',async()=>{
