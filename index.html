@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
-<title>Around the Corner V87 | Good help is closer than you think.</title>
+<title>Around the Corner V88 | Good help is closer than you think.</title>
 <meta name="referrer" content="no-referrer"/>
 <script>
 (()=>{const params=new URLSearchParams(location.hash.slice(1));if(params.get('type')==='recovery'){document.documentElement.style.visibility='hidden';location.replace(new URL('./recovery.html',location.href).href+location.hash);}})();
@@ -217,7 +217,7 @@ button.btn,a.btn{min-height:44px}input,select,textarea{font-size:16px}
 <div aria-live="polite" class="v19-stats" id="v19Stats"></div>
 <nav aria-label="Dashboard shortcuts" class="v19-actions" id="v19Actions"></nav>
 <p class="muted" id="v19Status" role="status">Sign in to load your workspace.</p>
-<div class="v19-columns"><section><h3 id="v19JobsHeading">My jobs</h3><div id="atcProviderQuoteFilters" hidden><label for="atcProviderQuoteStatus">Show quotes</label><select id="atcProviderQuoteStatus"><option value="all">All quotes</option><option value="pending">Awaiting customer</option><option value="accepted">Accepted</option><option value="other">Closed or other</option></select></div><div id="v19Jobs"></div></section><section><h3>Upcoming appointments</h3><div id="v19Appointments"></div><h3>Recent notifications</h3><div id="v19Notifications"></div></section></div>
+<div class="v19-columns"><section><h3 id="v19JobsHeading">My jobs</h3><div id="atcProviderQuoteFilters" hidden><label for="atcProviderQuoteStatus">Job progress</label><select id="atcProviderQuoteStatus"><option value="all">All recent jobs &amp; quotes</option><option value="unquoted">Needs a quote</option><option value="pending">Awaiting customer</option><option value="scheduling">Accepted — arrange date</option><option value="active">Scheduled — confirm work</option><option value="confirmation">Awaiting customer completion</option><option value="test_due">Ready for test payment</option><option value="completed">Completed</option><option value="other">Closed or other</option></select><p class="muted">Payment status refers to simulations only. No actual money is collected.</p></div><div id="v19Jobs"></div></section><section><h3>Upcoming appointments</h3><div id="v19Appointments"></div><h3>Recent notifications</h3><div id="v19Notifications"></div></section></div>
 <section hidden="" id="v19ProviderReviews"><h3>My verified reviews</h3><div id="v19Reviews"></div></section>
 </div>
 <p class="muted" style="font-size:13px">This overview shows connected Supabase records. Use the shortcuts to open the existing full job, messaging, photo, and calendar tools. Earnings are not shown until real payment records exist.</p>
@@ -803,7 +803,7 @@ async function loadPayments(){
 
   if(eligible.length)due.append(item('h3','Completed jobs ready for test payment'));
   for(const candidate of eligible){const q=quotes.get(candidate.quote_id),card=document.createElement('article');card.className='tile';card.style.margin='8px 0';card.append(item('h4',titleFor(q.id)),item('p','Simulated total: '+paymentCurrency.format(Number(q.labour)+Number(q.materials))+' CAD'));
-   const pay=btn('Record simulated payment',async()=>{pay.disabled=true;try{if(epoch!==paymentEpoch||(await user()).id!==actor.id||epoch!==paymentEpoch)return;if(!confirm('Record this simulated payment? No money will be charged.'))return;const r=await db.rpc('atc_record_test_payment',{p_quote:q.id});if(r.error)throw r.error;if(epoch===paymentEpoch)await loadPayments();}catch(e){if(epoch===paymentEpoch)status.textContent='Test payment could not be recorded: '+e.message;}finally{pay.disabled=false;}});card.append(pay);due.append(card);
+   const pay=btn('Record simulated payment',async()=>{pay.disabled=true;try{if(epoch!==paymentEpoch||(await user()).id!==actor.id||epoch!==paymentEpoch)return;if(!confirm('Record this simulated payment? No money will be charged.'))return;const r=await db.rpc('atc_record_test_payment',{p_quote:q.id});if(r.error)throw r.error;document.dispatchEvent(new Event('atc-provider-job-progress'));if(epoch===paymentEpoch)await loadPayments();}catch(e){if(epoch===paymentEpoch)status.textContent='Test payment could not be recorded: '+e.message;}finally{pay.disabled=false;}});card.append(pay);due.append(card);
   }
   for(const p of payments){const card=document.createElement('article');card.className='tile';card.style.margin='8px 0';const title=titleFor(p.quote_id);card.append(item('h4',title),item('small','Simulated · '+new Date(p.created_at).toLocaleString()),item('p','Labour '+cents(p.labour_cents)+' · Materials '+cents(p.materials_cents)),item('strong','Test total '+cents(p.total_cents)+' CAD'));
    if(actor.id===p.provider_id)card.append(item('p','Labour-only commission: '+cents(p.commission_cents)),item('p','Test provider amount: '+cents(Number(p.total_cents)-Number(p.commission_cents))+' before processing fees or taxes'));
@@ -1679,13 +1679,13 @@ async function refresh(){try{say('Loading accepted jobs…');const {data:{user},
 const ids=threads.map(x=>x.id);const q=await db.from('atc_conversation_quotes').select('id,thread_id,status,labour,materials,currency').in('thread_id',ids).eq('status','accepted');if(q.error)throw q.error;const quotes=q.data||[];if(!quotes.length){say('No accepted conversation quotes yet. Accept a quote first.');return;}
 const a=await db.from('atc_job_schedules').select('*').in('quote_id',quotes.map(x=>x.id));if(a.error)throw a.error;const schedules=new Map((a.data||[]).map(x=>[x.quote_id,x]));const jobids=[...new Set(threads.map(x=>x.job_id))];const jr=await db.from('atc_jobs').select('id,title,area').in('id',jobids);const titles=new Map((jr.data||[]).map(x=>[x.id,x.title]));let pendingCount=0;
 for(const quote of quotes){const thread=threads.find(x=>x.id===quote.thread_id);if(!thread)continue;const sched=schedules.get(quote.id),isProvider=user.id===thread.provider_id,card=mk('div');card.className='v14-job';card.append(mk('h3',titles.get(thread.job_id)||'Accepted job'));card.append(mk('p','Quote total: '+new Intl.NumberFormat('en-CA',{style:'currency',currency:quote.currency,currencyDisplay:'code'}).format(Number(quote.labour)+Number(quote.materials))));card.append(mk('p','Schedule: '+(sched?.status||'Not scheduled')+(sched?.scheduled_at?' · '+fmt(sched.scheduled_at):'')));
-const action=async(type,when)=>{try{say('Saving…');await rpc('atc_schedule_action',{p_quote:quote.id,p_action:type,p_when:when||null});await refresh()}catch(e){say('Scheduling error: '+e.message)}};
+const action=async(type,when)=>{try{say('Saving…');await rpc('atc_schedule_action',{p_quote:quote.id,p_action:type,p_when:when||null});document.dispatchEvent(new Event('atc-provider-job-progress'));await refresh()}catch(e){say('Scheduling error: '+e.message)}};
 const pending=mk('button','Set pending');pending.className='btn secondary';pending.onclick=()=>action('pending');
 const date=mk('input');date.type='datetime-local';date.setAttribute('aria-label','Proposed date and time');const localMin=new Date(Date.now()+60000);date.min=new Date(localMin.getTime()-localMin.getTimezoneOffset()*60000).toISOString().slice(0,16);
 const propose=mk('button','Propose date');propose.className='btn';propose.onclick=()=>{if(!date.value){say('Choose a date and time.');return;}action('propose',new Date(date.value).toISOString())};
 if(!sched||['pending','proposed'].includes(sched.status)){card.append(date,propose,pending)}
 if(sched?.status==='proposed'&&sched.proposed_by!==user.id){const confirm=mk('button','Confirm date');confirm.className='btn';confirm.onclick=()=>action('confirm');card.append(confirm)}
-if(sched?.status==='confirmed'){const done=mk('button','Mark completed');done.className='btn secondary';done.onclick=()=>{alert('Use the V18 Two-party Completion section below to confirm completion.')};card.append(done)}
+if(sched?.status==='confirmed'){const done=mk('button','Mark completed');done.className='btn secondary';done.onclick=()=>{document.querySelector('[data-hub-target="v18Trust"]')?.click();$('v18Refresh')?.click();$('v18Trust').scrollIntoView({behavior:'smooth',block:'start'})};card.append(done)}
 if(!sched||sched.status==='pending'){pendingCount++;const warning=mk('p',isProvider?'Reminder: Arrange a date for this accepted job.':'Scheduling pending: waiting for a confirmed date.');warning.className='v14-alert';card.append(warning)}
 if(sched?.status==='confirmed'&&sched.scheduled_at){const hrs=(new Date(sched.scheduled_at)-new Date())/3600000;if(hrs>=0&&hrs<=24){const alert=mk('p','Upcoming job within 24 hours: '+(titles.get(thread.job_id)||'Job')+' · '+fmt(sched.scheduled_at));alert.className='v14-alert';alerts.append(alert)}}
 box.append(card)}say('Loaded '+quotes.length+' accepted quote(s). '+pendingCount+' awaiting scheduling.');
@@ -1766,7 +1766,7 @@ async function load(){try{
  const c=completed.get(q.id),review=reviews.get(q.id),isCustomer=t.customer_id===user.id;const card=node('article');card.className='v18-card';card.append(node('h3',titles.get(t.job_id)||'Accepted job'),node('p','Schedule status: '+s.status));
  const mine=isCustomer?c?.customer_confirmed_at:c?.provider_confirmed_at,other=isCustomer?c?.provider_confirmed_at:c?.customer_confirmed_at;
  card.append(node('p','Your completion: '+(mine?'Confirmed':'Awaiting confirmation')+' · Other party: '+(other?'Confirmed':'Awaiting confirmation')));
- if(s.status==='confirmed'&&!mine){const btn=node('button','Confirm job is finished');btn.className='btn';btn.onclick=async()=>{if(!window.confirm('Confirm this job is finished?'))return;try{await rpc('atc_v18_confirm_completion',{p_quote:q.id});await load()}catch(e){say('Completion error: '+e.message)}};card.append(btn)}
+ if(s.status==='confirmed'&&!mine){const btn=node('button','Confirm job is finished');btn.className='btn';btn.onclick=async()=>{if(!window.confirm('Confirm this job is finished?'))return;try{await rpc('atc_v18_confirm_completion',{p_quote:q.id});document.dispatchEvent(new Event('atc-provider-job-progress'));await load()}catch(e){say('Completion error: '+e.message)}};card.append(btn)}
  if(s.status==='completed'&&isCustomer&&!review){const rating=node('select');for(let n=5;n>=1;n--){const opt=node('option',n+' star'+(n===1?'':'s'));opt.value=n;rating.append(opt)}const comment=node('textarea');comment.rows=3;comment.maxLength=1000;comment.placeholder='Describe the work (optional)';const send=node('button','Submit verified review');send.className='btn';send.onclick=async()=>{if(!window.confirm('Submit this verified review? It cannot be edited in this version.'))return;try{await rpc('atc_v18_submit_review',{p_quote:q.id,p_rating:Number(rating.value),p_review:comment.value});await load()}catch(e){say('Review error: '+e.message)}};card.append(node('p','Leave a verified review:'),rating,comment,send)}
  if(review)card.append(node('p','Provider review: '+review.rating+'/5 stars — '+(review.review||'No written comment')));
  const customerReview=customerReviewMap.get(q.id);
@@ -1800,27 +1800,49 @@ let dashboardEpoch=0,dashboardAccount=null,providerSnapshot=null;
 const quoteStatusLabel=status=>({pending:'Awaiting customer',accepted:'Accepted',declined:'Declined',rejected:'Declined',withdrawn:'Withdrawn',expired:'Expired',superseded:'Replaced'}[status]||'Other status');
 function quoteMoney(amount,currency){try{return new Intl.NumberFormat('en-CA',{style:'currency',currency,currencyDisplay:'code'}).format(Number(amount));}catch(e){return String(amount)+' (currency unavailable)';}}
 function clearDashboard(){dashboardEpoch++;providerSnapshot=null;for(const id of ['v19Stats','v19Actions','v19Jobs','v19Appointments','v19Notifications','v19Reviews'])$(id).replaceChildren();$('atcProviderQuoteFilters').hidden=true;$('v19ProviderReviews').hidden=true;}
+function providerStage(q,job,schedule,completion,paid,paymentKnown){
+ if(!q)return job?.status==='open'?'unquoted':'other';
+ if(q.status==='pending')return job?.status==='open'?'pending':'other';
+ if(q.status!=='accepted')return 'other';
+ if(schedule?.status==='completed')return !paid&&paymentKnown&&q.currency==='CAD'&&completion?.completed_at&&completion?.provider_confirmed_at&&completion?.customer_confirmed_at?'test_due':'completed';
+ if(schedule?.status==='confirmed')return completion?.provider_confirmed_at?'confirmation':'active';
+ if(!schedule||['pending','proposed'].includes(schedule.status))return 'scheduling';
+ return 'other';
+}
+const stageNames={unquoted:'Needs a quote',pending:'Awaiting customer',scheduling:'Accepted — arrange date',active:'Scheduled — confirm work',confirmation:'Awaiting customer completion',test_due:'Ready for test payment',completed:'Completed',other:'Closed or other'};
 function renderProviderQuotes(){
  const snapshot=providerSnapshot;if(!snapshot||snapshot.epoch!==dashboardEpoch||$('dashboardRole').value!=='provider'||$('myDashboard').hidden)return;
  const root=$('v19Jobs');root.replaceChildren();
  const filter=$('atcProviderQuoteStatus').value;
- const rows=snapshot.quotes.filter(q=>filter==='all'||(filter==='other'?!['pending','accepted'].includes(q.status):q.status===filter));
- if(!rows.length){empty(root,filter==='all'?'No quotes yet. Find local jobs to get started.':'No quotes match this status.');return;}
- const visible=rows.slice(0,10);
- for(const q of visible){
-  const thread=snapshot.threads.get(q.thread_id),job=snapshot.jobs.get(thread?.job_id);
-  const card=addCard(root,job?.title||'Job conversation',quoteStatusLabel(q.status)+' · '+quoteMoney(Number(q.labour)+Number(q.materials),q.currency));
-  card.append(make('p','Labour: '+quoteMoney(q.labour,q.currency)+' · Materials: '+quoteMoney(q.materials,q.currency)));
+ const all=snapshot.quotes.map(q=>({q,thread:snapshot.threads.get(q.thread_id)}));
+ const quoted=new Set(snapshot.quotes.map(q=>q.thread_id));
+ for(const thread of snapshot.threads.values())if(!quoted.has(thread.id))all.push({q:null,thread});
+ const rows=all.filter(({q,thread})=>{const job=snapshot.jobs.get(thread?.job_id);return filter==='all'||providerStage(q,job,snapshot.schedules.get(q?.id),snapshot.completions.get(q?.id),snapshot.paid.has(q?.id),snapshot.paymentKnown)===filter;});
+ if(!rows.length){empty(root,filter==='all'?'No jobs or quotes yet. Find local jobs to get started.':'No jobs match this stage.');return;}
+ for(const {q,thread} of rows.slice(0,10)){
+  const job=snapshot.jobs.get(thread?.job_id),schedule=snapshot.schedules.get(q?.id),completion=snapshot.completions.get(q?.id),paid=snapshot.paid.has(q?.id);
+  const stage=providerStage(q,job,schedule,completion,paid,snapshot.paymentKnown);
+  const card=addCard(root,job?.title||'Job conversation',stageNames[stage]+(q?' · '+quoteMoney(Number(q.labour)+Number(q.materials),q.currency):''));
+  if(q)card.append(make('p','Labour: '+quoteMoney(q.labour,q.currency)+' · Materials: '+quoteMoney(q.materials,q.currency)));
   if(job?.area)card.append(make('small',job.area));
-  const action=make('button','Open conversation & quote');action.type='button';action.className='btn secondary';action.style.cssText='display:block;margin-top:10px';
+  if(schedule?.scheduled_at)card.append(make('p','Appointment: '+safeDate(schedule.scheduled_at)));
+  if(stage==='completed')card.append(make('p',paid?'Simulated payment recorded.':!snapshot.paymentKnown?'Test payment status unavailable.':q?.currency!=='CAD'?'Test payments are currently CAD only.':'Completion recorded. Check payment history for details.'));
+  if(!thread)continue;
+  const action=make('button',stage==='unquoted'?'Prepare quote':stage==='pending'?'Open quote & messages':stage==='scheduling'?'Arrange date':stage==='active'||stage==='confirmation'?'Completion details':stage==='test_due'||stage==='completed'?'Test payment history':'Open conversation');
+  action.type='button';action.className='btn secondary';action.style.cssText='display:block;margin-top:10px';
   action.onclick=async()=>{action.disabled=true;try{
    const {data,error}=await db.auth.getUser();if(error||data.user?.id!==snapshot.actor||snapshot.epoch!==dashboardEpoch||$('dashboardRole').value!=='provider')return;
-   await window.atcOpenExistingThread(q.thread_id);
-   if(snapshot.epoch===dashboardEpoch)$('atcQuoteDropdown').open=true;
-  }catch(e){if(snapshot.epoch===dashboardEpoch)$('v19Status').textContent='Could not open the conversation. Try Messages.';}finally{action.disabled=false;}};
+   if(['scheduling','active','confirmation','test_due','completed'].includes(stage)){
+    const id=stage==='scheduling'?'v14Scheduler':stage==='active'||stage==='confirmation'?'v18Trust':'atcPaymentHistory',target=$(id);
+    target.closest('details.atc-v39-group')?.setAttribute('open','');
+    document.querySelector('[data-hub-target="'+id+'"]')?.click();
+    if(id==='atcPaymentHistory'){target.open=true;}else $(id==='v14Scheduler'?'v14Refresh':'v18Refresh')?.click();
+    target.scrollIntoView({behavior:'smooth',block:'start'});
+   }else{await window.atcOpenExistingThread(thread.id);if(snapshot.epoch===dashboardEpoch)$('atcQuoteDropdown').open=true;}
+  }catch(e){if(snapshot.epoch===dashboardEpoch)$('v19Status').textContent='Could not open job tools. Try Messages or refresh.';}finally{action.disabled=false;}};
   card.append(action);
  }
- if(rows.length>10)root.append(make('p','Showing the 10 most recent matching quotes. Open Messages & quotes for the full history.'));
+ if(rows.length>10)root.append(make('p','Showing 10 matching records. Select a job stage or open Messages & quotes for more.'));
 }
 $('atcProviderQuoteStatus').addEventListener('change',renderProviderQuotes);
 async function load(){
@@ -1842,13 +1864,15 @@ async function load(){
   const jobs=jobsR.data||[],myThreads=threadsR.data||[],threadIds=myThreads.map(t=>t.id),jobIds=[...new Set(myThreads.map(t=>t.job_id))];
   const [quotesR,providerJobsR]=await Promise.all([
    threadIds.length?db.from('atc_conversation_quotes').select('id,thread_id,status,labour,materials,currency,created_at').in('thread_id',threadIds).order('created_at',{ascending:false}):Promise.resolve({data:[]}),
-   role==='provider'&&jobIds.length?db.from('atc_jobs').select('id,title,area').in('id',jobIds):Promise.resolve({data:[]})
+   role==='provider'&&jobIds.length?db.from('atc_jobs').select('id,title,area,status').in('id',jobIds):Promise.resolve({data:[]})
   ]);
   if(!valid())return;if(quotesR.error)throw quotesR.error;if(providerJobsR.error)throw providerJobsR.error;
   const quotes=quotesR.data||[],quoteIds=quotes.map(q=>q.id);
-  const [schedulesR,reviewsR]=await Promise.all([
+  const [schedulesR,reviewsR,completionR,paymentR]=await Promise.all([
    quoteIds.length?db.from('atc_job_schedules').select('quote_id,status,scheduled_at,duration_minutes').in('quote_id',quoteIds):Promise.resolve({data:[]}),
-   role==='provider'?db.from('atc_verified_reviews').select('rating,review,created_at').eq('provider_id',actor).order('created_at',{ascending:false}).limit(20):Promise.resolve({data:[]})
+   role==='provider'?db.from('atc_verified_reviews').select('rating,review,created_at').eq('provider_id',actor).order('created_at',{ascending:false}).limit(20):Promise.resolve({data:[]}),
+   role==='provider'&&quoteIds.length?db.from('atc_job_completions').select('quote_id,provider_confirmed_at,customer_confirmed_at,completed_at').in('quote_id',quoteIds):Promise.resolve({data:[]}),
+   role==='provider'&&quoteIds.length?db.from('atc_test_payments').select('quote_id').eq('provider_id',actor).in('quote_id',quoteIds):Promise.resolve({data:[]})
   ]);
   if(!valid())return;if(schedulesR.error)throw schedulesR.error;if(reviewsR.error)throw reviewsR.error;
   const current=await db.auth.getUser();if(!valid()||current.error||current.data.user?.id!==actor)return;
@@ -1856,7 +1880,7 @@ async function load(){
   if(role==='customer'){stat('Recent jobs posted',jobs.length);stat('Accepted quotes',accepted.length);stat('Upcoming jobs',upcoming.length);stat('Unread recent reminders',(notificationsR.data||[]).filter(n=>!n.read_at).length);if(!jobs.length)empty($('v19Jobs'),'No jobs posted yet.');else jobs.slice(0,10).forEach(j=>addCard($('v19Jobs'),j.title||'Untitled job','Status: '+(j.status||'unknown')));}
   else{
    stat('Recent conversations',myThreads.length);stat('Awaiting customer',quotes.filter(q=>q.status==='pending').length);stat('Accepted quotes',accepted.length);stat('Upcoming jobs',upcoming.length);
-   providerSnapshot={actor,epoch,quotes,threads:new Map(myThreads.map(t=>[t.id,t])),jobs:new Map((providerJobsR.data||[]).map(j=>[j.id,j]))};
+   providerSnapshot={actor,epoch,quotes,threads:new Map(myThreads.map(t=>[t.id,t])),jobs:new Map((providerJobsR.data||[]).map(j=>[j.id,j])),schedules:new Map(schedules.map(x=>[x.quote_id,x])),completions:new Map((completionR.data||[]).map(x=>[x.quote_id,x])),paid:new Set((paymentR.data||[]).map(x=>x.quote_id)),paymentKnown:!paymentR.error&&!completionR.error};
    $('atcProviderQuoteFilters').hidden=false;renderProviderQuotes();
    $('v19ProviderReviews').hidden=false;const reviews=reviewsR.data||[];if(!reviews.length)empty($('v19Reviews'),'No verified reviews yet.');else{const avg=reviews.reduce((a,r)=>a+Number(r.rating),0)/reviews.length;addCard($('v19Reviews'),avg.toFixed(1)+' / 5 stars','Average of '+reviews.length+' recent verified reviews');reviews.forEach(r=>addCard($('v19Reviews'),r.rating+' / 5 stars',r.review||'Verified completed job'));}
   }
@@ -1869,6 +1893,7 @@ $('v19Refresh').addEventListener('click',load);
 document.addEventListener('atc-v19-role',()=>{clearDashboard();$('atcProviderQuoteStatus').value='all';void load();});
 document.addEventListener('atc-job-booked',()=>void load());
 document.addEventListener('atc-provider-quote-sent',()=>void load());
+document.addEventListener('atc-provider-job-progress',()=>void load());
 db.auth.onAuthStateChange((event,session)=>{const next=session?.user?.id||null;if(event==='SIGNED_OUT'||next!==dashboardAccount){dashboardAccount=next;clearDashboard();$('atcProviderQuoteStatus').value='all';if(next)setTimeout(load,150);else $('v19Status').textContent='Sign in to load your workspace.';}});
 setTimeout(load,400);
 </script>
