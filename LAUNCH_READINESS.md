@@ -1,5 +1,5 @@
 # Around the Corner — launch readiness
-Updated 2026-12-05, V100. This is a testing checklist, not a launch approval.
+Updated 2026-12-05, V101. This is a testing checklist, not a launch approval.
 
 ## Verified so far
 - [x] Inline JavaScript syntax checks for V89 (26 sections).
@@ -77,3 +77,8 @@ Record version, test date, expected and actual result. Static checks, catalog in
 - [x] Created fresh private completed CAD $350 sandbox booking ($250 labour, $100 materials) with the existing designated test participants; direct-charge reservation is unpaid. V100 frontend exposes the test booking; all 26 scripts parse.
 - [x] Verified database refuses false paid state without required Stripe references. A rollback-only role-based test passed: unpaid/already-refunded booking denied; customer full refund proposal; provider decline; provider counterproposal withdrawal; other party cannot withdraw; final $200 labour-only counterproposal with $0 materials refund; customer approval; outsider read/approval denied; self-approval and replay denied; agreement does not change ledger. Original refunded history and fresh unpaid reservation preserved. No Stripe refund triggered.
 - [ ] Complete actual browser checkout for the fresh fixture and test agreement controls in both signed-in accounts. Administrator review/approval queue and partial-refund execution with correct labour-only commission reconciliation are still unimplemented. No real payments authorized.
+
+## V101 administrator sandbox settlement
+- [x] V100 actual $350 direct-charge sandbox payment recorded by signed webhook. Test customer proposed $250 labour refund/$0 materials. Using designated test-account roles, provider declined and counterproposed $200 labour/$0 materials; customer agreed. Agreement persisted, ledger remained unrefunded.
+- [x] Deployed fixed-fixture administrator-only sandbox review/execution endpoint. Separate exact $200 customer refund and $4 application-fee refund preserve the $100 materials amount and $1 retained platform commission. Validates both-party agreement, distinct admin, expected account, sandbox charge and fee; stable idempotency keys, existing-refund checks, bounded retry window, final Stripe readback. Ordinary users cannot edit admin approval or settlement columns. Eight calculation/history checks and nine static guards passed; 26 frontend scripts parsed. Security advisor still flags disabled leaked-password protection.
+- [ ] Administrator must sign in, review, and approve the fixed V100 test in V101. Actual $200 Stripe refund and $4 fee adjustment not yet executed. Verify both Stripe records and webhook ledger; test retry/replay and browser behavior. Generalized production refund execution remains unimplemented. No real money authorized.
