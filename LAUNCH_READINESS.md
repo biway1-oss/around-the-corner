@@ -1,5 +1,5 @@
 # Around the Corner — launch readiness
-Updated 2026-12-05, V98. This is a testing checklist, not a launch approval.
+Updated 2026-12-05, V99. This is a testing checklist, not a launch approval.
 
 ## Verified so far
 - [x] Inline JavaScript syntax checks for V89 (26 sections).
@@ -58,10 +58,17 @@ Record version, test date, expected and actual result. Static checks, catalog in
 - [ ] Test direct-charge refund and automated refund status reconciliation, payout readiness, failure and replay cases. Direct test payment remains unrefunded. No real payments enabled.
 
 ## V96–V102 preparation
-- [x] V96: Added sandbox-only full-refund action for the single existing private direct-charge fixture, authenticated original customer only, fixed amount and account, verified Stripe charge, prior refund lookup, stable idempotency key, application-fee refund, signed-webhook reconciliation. User-triggered test pending; no refund issued yet.
+- [x] V96: Added sandbox-only full-refund action for the single existing private direct-charge fixture, authenticated original customer only, fixed amount and account, verified Stripe charge, prior refund lookup, stable idempotency key, application-fee refund, signed-webhook reconciliation. User-triggered full refund subsequently succeeded and webhook reconciliation verified (V99). The unilateral test action has now been retired.
 - [x] V97: Deployed administrator-only read-only diagnostics for the test provider's card payments, payouts, fee payer, outstanding requirements and connected webhook configuration. Bank payouts remain restricted and untested.
 - [x] V98: Improved private support guidance for cancellations and disputes without changing booking or refund state. End-to-end support testing remains pending.
 - [x] V99: 33/33 public tables have RLS; security advisor warning remains for leaked-password protection. Subsequent database connector errors prevented completing participant/outsider permission re-test and storage verification this session.
 - [x] V100: All 26 inline scripts parsed; eight static guards and UI checks passed. Device testing remains pending.
 - [x] V101–V102: Prepared draft policy decisions and operational acceptance matrix in [PILOT_ACCEPTANCE_RUNBOOK.md](PILOT_ACCEPTANCE_RUNBOOK.md); not approved legal terms, completed tests, or public launch authorization.
 - [ ] Confirm full direct-charge refund in Stripe and ledger; replay and partial refund behavior; provider payouts; end-to-end user and admin tests; secure backups; approved legal, tax and operational policies; explicit launch approval. No-go for live payments until cleared.
+
+## V99 mutual refund agreement
+- [x] Direct-charge sandbox full refund independently verified: $350 customer refund, $5 application fee refunded; database automatically recorded $350 refunded via signed webhook.
+- [x] Retired the one-sided test refund action on the server and frontend. No client can initiate a Stripe refund through this action.
+- [x] Added itemized refund proposals for unrefunded paid direct-charge sandbox bookings. Separate labour and materials amounts, required explanation, distinct proposer and deciding party, immutable decided amounts, decline/counterproposal, withdrawal and agreed-awaiting-review status. No funds move on agreement. Disagreement goes to existing support; statutory rights and mandatory disputes/refunds cannot be waived.
+- [x] Rollback-only database test verified amount bounds, participant-only access, proposer cannot self-approve, outsider denial, one active request, decline/counterproposal, both-party approval, replay denial, approval does not mutate payment ledger, and original refund history restored. 26 frontend scripts passed syntax checks.
+- [ ] Test in two separate browser accounts using a new sandbox fixture. Implement administrator execution and reconciliation only after reviewed agreement; partial labour/material refunds need separate application-fee handling to preserve labour-only commission. Confirm notices, dispute/consumer rights and exception handling before live launch. Live payments disabled.
