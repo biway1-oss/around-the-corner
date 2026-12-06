@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
-<title>Around the Corner V115 | Good help is closer than you think.</title>
+<title>Around the Corner V116 | Good help is closer than you think.</title>
 <meta name="referrer" content="no-referrer"/>
 <script>
 (()=>{const params=new URLSearchParams(location.hash.slice(1));if(params.get('type')==='recovery'){document.documentElement.style.visibility='hidden';location.replace(new URL('./recovery.html',location.href).href+location.hash);}})();
@@ -743,6 +743,13 @@ installLocationButton('Directory',['atcDirectoryArea','atcV39Trade'],result=>{
 });
 
 let pendingJobAttempt=null;
+const jobRecoveryKey=owner=>'atc-pending-job-v1:'+owner;
+function readJobRecovery(storage,owner){try{const id=storage.getItem(jobRecoveryKey(owner));return /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id||'')?id:null;}catch{return null;}}
+function writeJobRecovery(storage,owner,id){try{storage.setItem(jobRecoveryKey(owner),id);return readJobRecovery(storage,owner)===id;}catch{return false;}}
+function clearJobRecovery(storage,owner,id){try{if(readJobRecovery(storage,owner)===id)storage.removeItem(jobRecoveryKey(owner));}catch{}}
+function recoveryAction(stored,attempt,payload){if(!stored)return 'new';if(attempt?.id===stored&&attempt.fingerprint===JSON.stringify(payload))return 'retry';return 'check';}
+function recoveryStorage(){try{return window.localStorage;}catch{return null;}}
+
 function jobAttempt(previous,payload,newId){const fingerprint=JSON.stringify(payload);return previous?.fingerprint===fingerprint?previous:{fingerprint,id:newId()};}
 async function insertJobOnce(db,payload,id){
  const lookup=()=>db.from('atc_jobs').select('id').eq('id',id).eq('customer_id',payload.customer_id).maybeSingle();
@@ -769,9 +776,33 @@ async function publish(){
     if((await user()).id!==u.id)throw Error('Your account changed. Sign in to the original account and try again.');
     el('result').textContent='Posting your request…';
     const payload={customer_id:u.id,title,description,category,area,currency,country_code:location.country_code,region:location.region,town:location.town,dimensions,public_preview};
-    pendingJobAttempt=jobAttempt(pendingJobAttempt,payload,()=>crypto.randomUUID());
-    const {job}=await insertJobOnce(db,payload,pendingJobAttempt.id);
-    savedJob=job.id;pendingJobAttempt=null;
+    const storage=recoveryStorage(),stored=readJobRecovery(storage,u.id);
+    if(recoveryAction(stored,pendingJobAttempt,payload)==='check'){
+      const prior=await db.from('atc_jobs').select('id').eq('id',stored).eq('customer_id',u.id).maybeSingle();
+      if(prior.error)throw prior.error;
+      if((await user()).id!==u.id)throw Error('Your account changed.');
+      if(prior.data){
+        clearJobRecovery(storage,u.id,stored);pendingJobAttempt=null;
+        el('atcViewPostedJobs').hidden=false;
+        atcShowPhotoResult('An earlier job was already saved. View your posted jobs before submitting another request. Your current form has not been submitted.',null);
+        return;
+      }
+      if(!confirm('An earlier submission could not be confirmed. No matching job is currently visible. Retry using the current form? Choose Cancel if these details are different from your earlier request.')){
+        el('atcViewPostedJobs').hidden=false;atcShowPhotoResult('Submission cancelled. Check your posted jobs before trying again.',null);return;
+      }
+      pendingJobAttempt={id:stored,fingerprint:JSON.stringify(payload)};
+    }else{pendingJobAttempt=jobAttempt(pendingJobAttempt,payload,()=>crypto.randomUUID());}
+    const attemptId=pendingJobAttempt.id;
+    writeJobRecovery(storage,u.id,attemptId);
+    const {job,recovered}=await insertJobOnce(db,payload,attemptId);
+    savedJob=job.id;clearJobRecovery(storage,u.id,attemptId);pendingJobAttempt=null;
+    if(recovered){
+      el('atcViewPostedJobs').hidden=false;
+      atcShowPhotoResult('Your earlier job is already saved. Check it in My posted jobs before adding more photos or submitting again.',null);
+      el('jobForm').reset();updateJobRegions();el('jobPhotos').dispatchEvent(new Event('change'));
+      try{await refresh()}catch{}
+      return;
+    }
     el('result').textContent=images.length?'Job posted. Attaching your photos…':'Job posted. Loading your jobs…';
     const r=await atcUploadJobPhotos(job.id,images,u);
     atcPendingPhotoRetry=r.failures.length?{jobId:job.id,ownerId:u.id,images:r.failures}:null;
