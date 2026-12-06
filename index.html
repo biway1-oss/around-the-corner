@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
-<title>Around the Corner V116 | Good help is closer than you think.</title>
+<title>Around the Corner V117 | Good help is closer than you think.</title>
 <meta name="referrer" content="no-referrer"/>
 <script>
 (()=>{const params=new URLSearchParams(location.hash.slice(1));if(params.get('type')==='recovery'){document.documentElement.style.visibility='hidden';location.replace(new URL('./recovery.html',location.href).href+location.hash);}})();
@@ -553,6 +553,9 @@ import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2
 const db=createClient('https://tbcbaxvwfdcaspmejgql.supabase.co','sb_publishable_rGTKiec5qEKL5AyvvCjQOA_LFirjIkH');
 const el=id=>document.getElementById(id), msg=t=>el('liveStatus').textContent=t;
 let atcPendingPhotoRetry=null;
+let postingAccount=null,postingEpoch=0;
+function postingCurrent(epoch,owner){return epoch===postingEpoch&&owner===postingAccount;}
+db.auth.onAuthStateChange((event,session)=>{const next=session?.user?.id||null;if(next===postingAccount&&event!=='SIGNED_OUT')return;const previous=postingAccount;postingAccount=next;postingEpoch++;atcPendingPhotoRetry=null;document.getElementById('atcRetryJobPhotos')?.remove();el('result').textContent='';el('atcViewPostedJobs').hidden=true;if(previous){el('jobForm').reset();updateJobRegions();el('jobPhotos').dispatchEvent(new Event('change'));el('v13JobId').value='';}});
 const money=n=>new Intl.NumberFormat('en-CA',{style:'currency',currency:'CAD'}).format(Number(n));
 function item(tag,txt){const e=document.createElement(tag);e.textContent=txt;return e}
 function btn(label,cb){const b=item('button',label);b.className='btn secondary';b.type='button';b.style.margin='5px';b.onclick=cb;return b}
@@ -628,16 +631,17 @@ function atcShowPhotoResult(message,retry){
     const b=document.createElement('button');b.id='atcRetryJobPhotos';b.type='button';b.className='btn secondary';b.textContent='Retry failed photos';
     b.style.marginTop='12px';status.after(b);
     b.onclick=async()=>{
-      b.disabled=true;status.textContent='Retrying photos on existing job…';
+      const retryEpoch=postingEpoch;b.disabled=true;status.textContent='Retrying photos on existing job…';
       try{
-        const u=await user();if(u.id!==retry.ownerId)throw Error('Sign in to the original customer account.');
+        const epoch=postingEpoch;const u=await user();if(u.id!==retry.ownerId||!postingCurrent(epoch,u.id))return;
         const r=await atcUploadJobPhotos(retry.jobId,retry.images,u);
+        if(!postingCurrent(epoch,u.id))return;
         const next=r.failures;
         atcPendingPhotoRetry=next.length?{...retry,images:next}:null;
         const detail=r.failures.map(f=>`Photo ${f.index}: ${f.error}`).join('\n');
         atcShowPhotoResult(next.length?`Job ${retry.jobId} saved. ${r.uploaded} photo(s) uploaded on retry; ${next.length} still failed.\n${detail}`:`Success! ${r.uploaded} photo(s) attached to existing job ${retry.jobId}.`,atcPendingPhotoRetry);
         await refresh();
-      }catch(e){atcShowPhotoResult('Photo retry failed: '+e.message,retry);}
+      }catch(e){if(postingCurrent(retryEpoch,retry.ownerId))atcShowPhotoResult('Photo retry failed: '+e.message,retry);}
     };
   }
 }
@@ -762,9 +766,9 @@ async function publish(){
   button.disabled=true;button.textContent='Posting your job…';el('atcViewPostedJobs').hidden=true;
   const controls=Array.from(el('jobForm').querySelectorAll('input,select,textarea,button')).filter(e=>e!==button&&!e.disabled);
   controls.forEach(e=>e.disabled=true);
-  let savedJob=null;
+  let savedJob=null;const epoch=postingEpoch;
   try{
-    const u=await user();
+    const u=await user();if(!postingCurrent(epoch,u.id))return;
     const title=el('jobTitle').value.trim(),description=el('description').value.trim(),category=el('category').value,location=readLocation('atcJob','area',100),area=location.label;
     if(!title||!description||!category||!area)throw Error('Fill in the job title, category, description and town above first.');
     const files=Array.from(el('jobPhotos').files);
@@ -795,7 +799,7 @@ async function publish(){
     const attemptId=pendingJobAttempt.id;
     writeJobRecovery(storage,u.id,attemptId);
     const {job,recovered}=await insertJobOnce(db,payload,attemptId);
-    savedJob=job.id;clearJobRecovery(storage,u.id,attemptId);pendingJobAttempt=null;
+    savedJob=job.id;if(!postingCurrent(epoch,u.id))return;clearJobRecovery(storage,u.id,attemptId);pendingJobAttempt=null;
     if(recovered){
       el('atcViewPostedJobs').hidden=false;
       atcShowPhotoResult('Your earlier job is already saved. Check it in My posted jobs before adding more photos or submitting again.',null);
@@ -805,6 +809,7 @@ async function publish(){
     }
     el('result').textContent=images.length?'Job posted. Attaching your photos…':'Job posted. Loading your jobs…';
     const r=await atcUploadJobPhotos(job.id,images,u);
+    if(!postingCurrent(epoch,u.id))return;
     atcPendingPhotoRetry=r.failures.length?{jobId:job.id,ownerId:u.id,images:r.failures}:null;
     const errors=r.failures.map(f=>`Photo ${f.index}: ${f.error}`).join('\n');
     const message=r.failures.length?`Job saved (ID: ${job.id}). ${r.uploaded} photo(s) uploaded; ${r.failures.length} failed.\n${errors}`:(r.uploaded ? `Your job is posted with ${r.uploaded} ${r.uploaded===1?'photo':'photos'}. Watch your messages and notifications for quotes.` : 'Your job is posted! Watch your messages and notifications for quotes.');
@@ -812,11 +817,12 @@ async function publish(){
     el('jobForm').reset();updateJobRegions();
     el('jobPhotos').dispatchEvent(new Event('change'));
     try{await refresh()}catch(e){/* Keep the upload result visible even if the job list refresh fails. */}
+    if(!postingCurrent(epoch,u.id))return;
     void refreshPublicPreviews();
     atcShowPhotoResult(message,atcPendingPhotoRetry);
     el('atcViewPostedJobs').hidden=false;
     return message;
-  }catch(e){const message=savedJob?'Your job was posted, but a follow-up step failed. Open your posted jobs to check it before submitting again.':'Could not confirm publication. Check your posted jobs before retrying. '+e.message;if(savedJob){el('jobForm').reset();updateJobRegions();el('jobPhotos').dispatchEvent(new Event('change'));}el('atcViewPostedJobs').hidden=false;atcShowPhotoResult(message,null);return message;}
+  }catch(e){if(epoch!==postingEpoch)return;const message=savedJob?'Your job was posted, but a follow-up step failed. Open your posted jobs to check it before submitting again.':'Could not confirm publication. Check your posted jobs before retrying. '+e.message;if(savedJob){el('jobForm').reset();updateJobRegions();el('jobPhotos').dispatchEvent(new Event('change'));}el('atcViewPostedJobs').hidden=false;atcShowPhotoResult(message,null);return message;}
   finally{controls.forEach(e=>e.disabled=false);button.disabled=false;button.textContent='Post job & request quotes';}
 }
 el('atcViewPostedJobs').onclick=()=>{const target=el('liveMarketplace');for(let parent=target;parent;parent=parent.parentElement){if(parent.tagName==='DETAILS')parent.open=true;}const panel=target.closest('[data-hub-panel]');document.querySelector('[data-hub-target="'+(panel?.id||target.id)+'"]')?.click();target.scrollIntoView({behavior:'smooth',block:'start'});};
