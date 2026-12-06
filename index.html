@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
-<title>Around the Corner V114 | Good help is closer than you think.</title>
+<title>Around the Corner V115 | Good help is closer than you think.</title>
 <meta name="referrer" content="no-referrer"/>
 <script>
 (()=>{const params=new URLSearchParams(location.hash.slice(1));if(params.get('type')==='recovery'){document.documentElement.style.visibility='hidden';location.replace(new URL('./recovery.html',location.href).href+location.hash);}})();
@@ -597,15 +597,26 @@ window.atcPrepareJobPhoto=prepareJobPhoto;
 async function atcUploadJobPhotos(jobId,images,u){
   const failures=[];let uploaded=0;
   for(let i=0;i<images.length;i++){
-    msg(`Uploading photo ${i+1} of ${images.length}…`);
-    const id=crypto.randomUUID(),path=`${u.id}/${id}.jpg`;
+    const entry=images[i]?.image?images[i]:{image:images[i],id:crypto.randomUUID(),index:i+1};
+    const id=entry.id,path=u.id+'/'+id+'.jpg';
+    msg('Uploading photo '+(i+1)+' of '+images.length+'…');
     try{
-      const saved=await db.storage.from('atc-photos').upload(path,images[i],{contentType:'image/jpeg',upsert:false});
-      if(saved.error)throw Error('Storage: '+saved.error.message);
+      if((await user()).id!==u.id)throw Error('Account changed. Sign in to the original account.');
+      const lookup=()=>db.from('atc_photos').select('id,owner_id,kind,target_id,object_path').eq('id',id).eq('owner_id',u.id).maybeSingle();
+      const matches=row=>row&&row.id===id&&row.owner_id===u.id&&row.kind==='job'&&row.target_id===jobId&&row.object_path===path;
+      const existing=await lookup();if(existing.error)throw existing.error;
+      if(existing.data){if(!matches(existing.data))throw Error('Photo reference mismatch.');uploaded++;continue;}
+      const bucket=db.storage.from('atc-photos');
+      const saved=await bucket.upload(path,entry.image,{contentType:'image/jpeg',upsert:false});
+      if(saved.error){
+        const check=await bucket.list(u.id,{search:id+'.jpg',limit:10});
+        if(check.error||!check.data?.some(f=>f.name===id+'.jpg'))throw Error('Storage: '+saved.error.message);
+      }
+      if((await user()).id!==u.id)throw Error('Account changed. Sign in to the original account.');
       const linked=await db.from('atc_photos').insert({id,owner_id:u.id,kind:'job',target_id:jobId,object_path:path,caption:'',is_public:false});
-      if(linked.error){await db.storage.from('atc-photos').remove([path]);throw Error('Database photo link: '+linked.error.message);}
+      if(linked.error){const check=await lookup();if(check.error||!matches(check.data))throw Error('Database photo link: '+linked.error.message);}
       uploaded++;
-    }catch(e){failures.push({image:images[i],index:i+1,error:e.message||String(e)});}
+    }catch(e){failures.push({...entry,error:e.message||String(e)});}
   }
   return {uploaded,failures};
 }
@@ -621,7 +632,7 @@ function atcShowPhotoResult(message,retry){
       try{
         const u=await user();if(u.id!==retry.ownerId)throw Error('Sign in to the original customer account.');
         const r=await atcUploadJobPhotos(retry.jobId,retry.images,u);
-        const next=r.failures.map(f=>f.image);
+        const next=r.failures;
         atcPendingPhotoRetry=next.length?{...retry,images:next}:null;
         const detail=r.failures.map(f=>`Photo ${f.index}: ${f.error}`).join('\n');
         atcShowPhotoResult(next.length?`Job ${retry.jobId} saved. ${r.uploaded} photo(s) uploaded on retry; ${next.length} still failed.\n${detail}`:`Success! ${r.uploaded} photo(s) attached to existing job ${retry.jobId}.`,atcPendingPhotoRetry);
@@ -763,7 +774,7 @@ async function publish(){
     savedJob=job.id;pendingJobAttempt=null;
     el('result').textContent=images.length?'Job posted. Attaching your photos…':'Job posted. Loading your jobs…';
     const r=await atcUploadJobPhotos(job.id,images,u);
-    atcPendingPhotoRetry=r.failures.length?{jobId:job.id,ownerId:u.id,images:r.failures.map(f=>f.image)}:null;
+    atcPendingPhotoRetry=r.failures.length?{jobId:job.id,ownerId:u.id,images:r.failures}:null;
     const errors=r.failures.map(f=>`Photo ${f.index}: ${f.error}`).join('\n');
     const message=r.failures.length?`Job saved (ID: ${job.id}). ${r.uploaded} photo(s) uploaded; ${r.failures.length} failed.\n${errors}`:(r.uploaded ? `Your job is posted with ${r.uploaded} ${r.uploaded===1?'photo':'photos'}. Watch your messages and notifications for quotes.` : 'Your job is posted! Watch your messages and notifications for quotes.');
     el('v13JobId').value=job.id;
